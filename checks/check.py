@@ -10,8 +10,10 @@
 - Every library has a description, a category of the fixed list and a licence.
 - Every `mud` command shown is one (the check of site/build.py), and `mud add <name>` on the site's
   own pages names a library of the mud index, and a version that is not withdrawn.
-- The landing page's output is what the repository's documents have, and the sizes of recipes it
-  and the page on them show are those of data/recipe-sizes.json.
+- The landing page's output, its CMakeLists.txt and the words of `mud` it explains are what the
+  repository's documents have, and the sizes of recipes it and the page on them show are those of
+  data/recipe-sizes.json.
+- The landing page says what `mud` is, what it is not and what it does not do yet.
 - The words of these pages are a visitor's, not those of how the tool was tested.
 - Pages: one h1, headings in order, ids once, a name for every control; colours with contrast.
 """
@@ -231,7 +233,7 @@ def check_landing() -> list[str]:
     documents = [
         REPO_ROOT / "README.md", REPO_ROOT / "docs" / "index.md", REPO_ROOT / "examples" / "existing-cmake" / "README.md",
         REPO_ROOT / "docs" / "examples.md", REPO_ROOT / "docs" / "getting-started.md", REPO_ROOT / "docs" / "dependencies.md",
-        REPO_ROOT / "docs" / "adopting.md",
+        REPO_ROOT / "docs" / "adopting.md", REPO_ROOT / "docs" / "troubleshooting.md",
     ]
     texts = [[line.removeprefix("$ ") for line in d.read_text(encoding="utf-8").splitlines()] for d in documents]
 
@@ -242,9 +244,9 @@ def check_landing() -> list[str]:
     sessions = [s.replace("\\`", "`") for s in re.findall(r"text: `((?:[^`\\]|\\.)*)`", source)]
     building = re.search(r"const building = `([^`]*)`", source)
     # What mud says of a library that does not fit is specified, word by word.
+    specified = (REPO_ROOT / "docs" / "contracts" / "wrapped.md").read_text(encoding="utf-8")
     said = [s for s in sessions if s.startswith("error: ")]
     sessions = [s for s in sessions if s not in said]
-    specified = (REPO_ROOT / "docs" / "contracts" / "wrapped.md").read_text(encoding="utf-8")
     for text in said:
         if text.partition("  help: ")[2] not in specified:
             errors.append(f"docs/contracts/wrapped.md does not have the landing page's `{text}`")
@@ -253,13 +255,27 @@ def check_landing() -> list[str]:
     for each in shown:
         if not any(inside(each, lines) for lines in texts):
             errors.append(f"the landing page's `{each.splitlines()[0]}` and what follows it are not in the documents")
-    if (len(sessions), len(said)) != (5, 1):
-        errors.append(f"the landing page has {len(sessions)} sessions and {len(said)} errors, not five (the first, three of a CMake project, a new one) and one")
+    if (len(sessions), len(said)) != (6, 1):
+        errors.append(f"the landing page has {len(sessions)} sessions and {len(said)} errors, not six (the first, the four parts of the walk, the missing header) and one")
+    viewer = re.search(r"const viewer = `([^`]*)`", source)
+    if viewer.group(1) not in (REPO_ROOT / "docs" / "adopting.md").read_text(encoding="utf-8"):
+        errors.append("docs/adopting.md does not have the CMakeLists.txt of the landing page")
+    verdicts = re.findall(r"\{ said: '([^']*)'", source)
+    for verdict in verdicts:
+        if f", {verdict.replace('1', '<N>')}`" not in specified:
+            errors.append(f"docs/contracts/wrapped.md does not end a build with `{verdict}`, which the landing page explains")
+    if len(verdicts) != 3:
+        errors.append(f"the landing page explains {len(verdicts)} ends of a build, not three")
     markup = re.sub(r"\{[^{}]*\}", "", source.split("---", 2)[2])
     for text in re.findall(r">([^<>{}]+)<", markup):
-        # C++23 is a name; `isolated but for 1` is what mud prints.
-        if re.search(r"\d", text.replace("C++23", "").replace("isolated but for 1", "")):
+        # C++23 is a name.
+        if re.search(r"\d", text.replace("C++23", "")):
             errors.append(f"the landing page has a number typed in its text: `{' '.join(text.split())}`")
+    text = " ".join(" ".join(Page(DIST / "index.html").words).split())
+    # What somebody who knows nothing has to find, in the words they would look for.
+    for needed in ("is a build and package tool for C and C++", "Not released yet", "does not replace CMake", "hermetic", "static libraries only", "it does not yet build every one"):
+        if needed not in text:
+            errors.append(f"the landing page does not say `{needed}`")
     return errors
 
 
@@ -334,14 +350,15 @@ def check_pages(pages: dict[Path, Page]) -> list[str]:
             errors.append(f"{page.name}: without a name: {', '.join(sorted(set(page.unnamed)))}")
     css = (SITE / "src" / "styles" / "site.css").read_text(encoding="utf-8")
     both = dict(re.findall(r"--(terminal-[\w-]+): (#[0-9a-f]{6});", css.split("\n}\n:root,\n", 1)[1].split("\n}", 1)[0]))
+    fish = dict(re.findall(r"--(clay|clay-pale|ink): (#[0-9a-f]{6});", css))
     blocks = re.findall(r"^:root(?:\[data-theme='light'\])? \{\n(.*?)\n\}", css, re.S | re.M)[:2]
     for theme, block in zip(("dark", "light"), blocks, strict=True):
         colours = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", block))
         page_colour, raised, control = colours["sl-color-black"], colours["sl-color-gray-6"], colours["control"]
         text = ["sl-color-white", "sl-color-gray-1", "sl-color-gray-2", "sl-color-gray-3", "sl-color-accent-high", "good", "bad"]
         pairs = [(t, colours[t], on, 4.5) for t in text for on in (page_colour, raised, control)]
-        pairs.append(("text of the main button", page_colour, colours["sl-color-accent-high"], 4.5))
-        pairs += [(t, colours[t], colours["band"], 4.5) for t in ("sl-color-white", "sl-color-gray-2", "sl-color-accent-high")]
+        pairs += [("text of the main button", fish["ink"], fish[on], 4.5) for on in ("clay", "clay-pale")]
+        pairs += [(f"{t} on {on}", colours[t], colours[on], 4.5) for t in ("sl-color-white", "sl-color-gray-2") for on in ("band", "mud", "paper")]
         terminals = [colours["terminal"], *(block_colours(css, name)["terminal"] for name in (".hero", ".deep"))]
         pairs += [(t, both[t], on, 4.5) for t in ("terminal-text", "terminal-typed", "terminal-accent") for on in terminals]
         deep = block_colours(css, ".deep")

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import site from '../../site.json';
+import Outline from '../drawings/Outline.astro';
 import { library, to } from '../links';
 
 const data = JSON.parse(readFileSync('data/recipe-sizes.json', 'utf8'));
@@ -39,9 +40,28 @@ const apart = Object.entries(data.apart) as [string, string][];
 	<div class="landing sizes not-content">
 		<h1 id="_top">How long is a package recipe?</h1>
 		<p class="lead">
-			A recipe tells a package manager how to fetch and build a library. These are the recipes for the same {sizes.count} libraries in mud, vcpkg and
-			Conan Center, compared by length. Length says nothing of how good a recipe is, or how long it took to write.
+			A recipe tells a package manager how to fetch and build a library. You read it when a build surprises you, and write it when a library is missing. For
+			the {sizes.count} libraries that <code>mud</code>, vcpkg and Conan Center all have, the usual recipe is {sizes.lines.mud} lines in <code>mud</code>,{' '}
+			{sizes.lines.vcpkg} in vcpkg and {sizes.lines.conan} in Conan Center.
 		</p>
+		<p>
+			Shorter does not mean better. The other two do things with theirs that <code>mud</code> does not do at all, <a href="#leaves-out">listed below</a>.
+		</p>
+
+		<section aria-labelledby="shape">
+			<h2 id="shape">The three recipes for {sizes.shown.name}</h2>
+			<figure class="outlines">
+				{
+					places.map(({ key, name }) => (
+						<div>
+							<p><b>{sizes.shown[key]}</b> lines in {name}</p>
+							<Outline lines={data.shown[key]} ours={key === 'mud'} />
+						</div>
+					))
+				}
+				<figcaption class="basis">Each bar is one line of the recipe, as long as the line and indented as it is.</figcaption>
+			</figure>
+		</section>
 
 		<section aria-labelledby="medians">
 			<h2 id="medians">Median length</h2>
@@ -69,7 +89,7 @@ const apart = Object.entries(data.apart) as [string, string][];
 				{
 					sizes.mudNotShortest.length
 						? `For ${sizes.mudNotShortest.join(', ')}, mud's recipe is not the shortest.`
-						: 'For each of these libraries, mud has the recipe with the fewest lines.'
+						: 'For every one of these libraries, the recipe with the fewest lines is that of mud.'
 				}
 			</p>
 		</section>

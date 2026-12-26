@@ -1,15 +1,17 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Skipper from '../drawings/Skipper.astro';
 import { to } from '../links';
 ---
 
 <StarlightPage frontmatter={{ title: 'Page not found', template: 'splash', hero: {}, pagefind: false }}>
-	<div class="landing not-content">
+	<div class="landing not-found not-content">
+		<Skipper />
 		<h1 id="_top">Page not found</h1>
 		<p class="lead">
-			The address may be mistyped, or the page was moved. The <a href={to('docs/')}>documentation</a> and the <a
-				href={to('lib/')}>libraries</a
-			> are both here, and the search looks through them together.
+			The address may be mistyped, or the page has moved. Try the search above, the <a href={to('docs/')}>documentation</a>, or the <a
+				href={to('lib/')}>list of libraries</a
+			>.
 		</p>
 	</div>
 </StarlightPage>

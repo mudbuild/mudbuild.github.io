@@ -7,17 +7,23 @@ import SiteSearch from './SiteSearch.astro';
 
 const here = Astro.url.pathname;
 const places = [
-	{ label: 'Docs', href: to('docs/'), current: here.startsWith(to('docs/')) },
-	{ label: 'Libraries', href: to('lib/'), current: here.startsWith(to('lib/')) },
+	{ label: 'Get started', href: to('docs/getting-started/'), wide: true },
+	{ label: 'CMake projects', href: to('docs/adopting/'), wide: true },
+	{ label: 'Libraries', href: to('lib/') },
+	{ label: 'Docs', href: to('docs/') },
 ];
+// The one place that names this page most closely.
+const current = places
+	.filter((place) => here.startsWith(place.href))
+	.toSorted((a, b) => b.href.length - a.href.length)[0];
 ---
 
 <div class="site-header">
-	<a class="wordmark" href={to('')}><Mark size={24} /> <span>mudskipper</span></a>
+	<a class="wordmark" href={to('')}><Mark size={28} /> <span>mudskipper</span></a>
 	<nav aria-label="Site">
 		{
 			places.map((place) => (
-				<a href={place.href} aria-current={place.current ? 'true' : undefined}>
+				<a class:list={{ wide: place.wide }} href={place.href} aria-current={place === current ? 'true' : undefined}>
 					{place.label}
 				</a>
 			))

@@ -76,8 +76,12 @@ They are the `notes.md` files of the mud index, whose [CONTRIBUTING.md](https://
 
 ## Drawings
 
-Everything drawn is SVG written by hand, in the colours of the theme: the diagrams in [src/drawings](src/drawings), the mark in [brand/c-letter.svg](brand/c-letter.svg). `brand/` also has the other candidates for the mark; [marks.png](brand/marks.png) shows them all, from `marks.html`, which `python3 brand/sheet.py` writes. `public/social.png` is a picture of `brand/social.html`.
+Everything drawn is SVG written by hand, in [src/drawings](src/drawings): the mudskipper of the landing page, and the outline of a recipe. The mark is [brand/c-letter.svg](brand/c-letter.svg); it stands in a square, in `src/components/Mark.astro`, `public/favicon.svg` and `brand/social.html`, and a square drawing with colours of its own can take its place in each. `brand/` also has the other candidates for the mark; [marks.png](brand/marks.png) shows them all, from `marks.html`, which `python3 brand/sheet.py` writes. `public/social.png` is a picture of `brand/social.html`.
 
 ## Words
 
-The pages speak to a C++ developer who has never heard of this project. They say what a thing does for that reader: "CI builds and runs this example", not where our records have it. The checks refuse a few words of our own testing.
+The pages speak to a C or C++ developer who has never heard of this project, and in this order: what `mud` is, what trying it looks like, that a CMake project stays as it is, where libraries come from, what `mud` does not do yet. Each sentence, caption and table row has to make sense read alone. They say what a thing does for that reader: "CI builds and runs this example", not where our records have it.
+
+A build that takes no library from the machine is *hermetic* in the words readers search for, and `isolated` in what `mud` prints. The landing page says the first, and explains the second where it shows it.
+
+The checks refuse a few words of our own testing, a number typed into the landing page, output or a file on it that the documents do not have, and a landing page that no longer says what `mud` does not do.

@@ -22,12 +22,12 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'mudskipper',
-			description: 'mud builds C and C++ projects and their libraries with CMake and Ninja underneath.',
+			description: 'mud is a build and package tool for C and C++. It fetches libraries, builds them with your compiler, and works in the CMake project you already have.',
 			social: [{ icon: 'github', label: 'GitHub', href: toolUrl }],
 			disable404Route: true, // src/pages/404.astro
 			head: [
 				{ tag: 'meta', attrs: { property: 'og:image', content: new URL(`${base.replace(/\/$/, '')}/social.png`, origin).href } },
-				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'mudskipper: C and C++ never came with a way to add a library to a project.' } },
+				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'mudskipper: adding a C++ library shouldn’t be a project of its own. $ mud add fmt' } },
 			],
 			customCss: ['./src/styles/site.css'],
 			components: {
