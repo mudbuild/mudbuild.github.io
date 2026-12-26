@@ -244,8 +244,9 @@ cmake --build build --target mud`;
 										<p set:html={code(about)} />
 									</th>
 									<td>
-										<span class:list={['place', { here: !store }]}>{!store && <b>zlib</b>}<small>your machine</small></span>
-										<span class:list={['place', 'store', { here: store }]}>{store && <b>zlib</b>}<small>mud</small></span>
+										<span class="sr-only">{store ? 'From mud' : 'From your machine'}</span>
+										<span aria-hidden="true" class:list={['place', { here: !store }]}>{!store && <b>zlib</b>}<small>your machine</small></span>
+										<span aria-hidden="true" class:list={['place', 'store', { here: store }]}>{store && <b>zlib</b>}<small>mud</small></span>
 									</td>
 								</tr>
 							))
@@ -334,7 +335,7 @@ cmake --build build --target mud`;
 					facts.shelves.map((shelf: any) => (
 						<li>
 							<h3><a href={to(`lib/?category=${encodeURIComponent(shelf.category)}`)}>{shelf.category}</a> <small>{shelf.count}</small></h3>
-							<p>{shelf.names.map((name: string) => <a href={library(name)}>{name}</a>)}</p>
+							<p>{shelf.names.map((name: string) => <><a href={library(name)}>{name}</a>{' '}</>)}</p>
 						</li>
 					))
 				}
