@@ -94,6 +94,10 @@ const contents = [
 			{lib.title !== lib.name && <p>Added by the name <code>{lib.name}</code></p>}
 			<p class="lead">{lib.description}</p>
 			<Command command={`mud add ${lib.name}`} />
+			<p class="basis">
+				Fetches {lib.name}, builds it with your compiler and has it ready to include. New here? <a href={to('')}><code>mud</code> is a build and package tool for C
+				and C++</a>.
+			</p>
 			{fails.length > 0 && (
 				<p class="notice">
 					The latest test fails on {systems(fails)}. <a href="#platforms">Why</a>
@@ -150,8 +154,8 @@ const contents = [
 				<p><code>mud add {lib.name}</code> writes this to <code>mud.toml</code>:</p>
 				<Code code={lib.use.manifest} lang="toml" />
 				<p>
-					{lib.names.targets.length > 0 && 'A mud project needs nothing more to link it. '}In a project with its own
-					<code>CMakeLists.txt</code>, these lines get the copy <code>mud</code> built:
+					{lib.names.targets.length > 0 && <>In a project made with <code>mud new</code>, that is all: the library is linked for you. </>}In a project with its own{' '}
+					<code>CMakeLists.txt</code>, these lines find the library that <code>mud</code> built:
 				</p>
 				<Code code={lib.use.cmake} lang="cmake" />
 				{
@@ -165,7 +169,7 @@ const contents = [
 								{example.systems.length > 0
 									? `CI compiles and runs this ${program ? 'program' : 'project'} on ${systems(example.systems)}.`
 									: `This ${program ? 'program' : 'project'} has not passed in CI yet.`}{' '}
-								The CMake lines above it are generated and are not compiled there.
+								The CMake lines further up are worked out from the library's target names, and CI does not run them.
 							</p>
 						</>
 					)
@@ -588,8 +592,8 @@ const contents = [
 			<section aria-labelledby="recipe">
 				<h2 id="recipe">The recipe</h2>
 				<p>
-					These two files tell <code>mud</code> how to build {lib.name}: one for the library, one for the version. Together they have {lib.recipe.lines}{' '}
-					lines, not counting blank ones and comments.
+					A recipe tells <code>mud</code> how to fetch and build a library. This is all of it for {lib.name}: one file for the library and one for the version,{' '}
+					{lib.recipe.lines} lines together without blank ones and comments. <a href={to('docs/contributing-to-index/')}>Write one for another library</a>
 				</p>
 				{lib.recipe.files.map((file: any) => <Code code={file.text} lang="toml" title={file.name} frame="code" />)}
 				<p class="links-line">

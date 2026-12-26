@@ -540,7 +540,36 @@ def built_projects() -> dict[str, Any]:
     for name in NAMED:
         if name not in plain or not plain[name][1]:
             raise SystemExit(f"error: data/projects.json: {name} did not build everywhere it was tried, and the landing page names it")
-    return {"named": [{"name": label, "url": plain[name][0]["url"]} for name, label in NAMED.items()], "more": len(plain) - len(NAMED), "all": len(rows)}
+    return {"named": [{"name": label, "url": plain[name][0]["url"]} for name, label in NAMED.items()], "more": len(plain) - len(NAMED)}
+
+
+# Libraries a C or C++ programmer is likely to know, by the category of the mud index they are in.
+SHELVES = {
+    "User interface": ["qt", "imgui", "sdl3", "ftxui", "ncurses"],
+    "Graphics": ["glfw", "glm", "raylib", "freetype", "volk"],
+    "Game development": ["box2d", "joltphysics", "entt", "sfml", "openal-soft"],
+    "Networking": ["curl", "openssl", "asio", "grpc", "libuv"],
+    "Serialization": ["nlohmann-json", "protobuf", "simdjson", "yaml-cpp", "flatbuffers"],
+    "Text and formats": ["fmt", "pcre2", "re2", "icu", "tomlplusplus"],
+    "Compression": ["zlib", "zstd", "lz4", "brotli", "xz"],
+    "Databases": ["sqlite3", "libpq", "leveldb", "lmdb", "hiredis"],
+    "Images": ["opencv", "libpng", "libjpeg-turbo", "libwebp", "stb"],
+    "Audio": ["ffmpeg", "miniaudio", "portaudio", "opus", "flac"],
+    "Testing": ["googletest", "catch2", "doctest", "benchmark", "nanobench"],
+    "Utilities": ["boost", "abseil", "cli11", "range-v3", "mimalloc"],
+}
+
+
+def shelves(by_name: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The categories the landing page shows, each with a few of its libraries."""
+    for category, names in SHELVES.items():
+        for name in names:
+            if name not in by_name or category not in by_name[name]["categories"]:
+                raise SystemExit(f"error: the landing page shows `{name}` under {category}, where the mud index does not have it")
+    return [
+        {"category": category, "names": names, "count": sum(category in data["categories"] for data in by_name.values())}
+        for category, names in SHELVES.items()
+    ]
 
 
 def recipe_sizes() -> dict[str, Any]:
@@ -583,21 +612,6 @@ def landing(libraries: list[dict[str, Any]]) -> dict[str, Any]:
     """Every number of the landing page."""
     by_name = {data["name"]: data for data in libraries}
     sizes = recipe_sizes()
-    kinds = {
-        kind: {"count": len(lines), "median": round(median(lines))}
-        for kind in ("cmake", "sources", "commands")
-        for lines in [[d["recipe"]["lines"] for d in libraries if d["defaults"]["kind"] == kind]]
-    }
-    systems = []
-    for i, system in enumerate(SYSTEMS):
-        states = [d["platforms"][i]["state"] for d in libraries]
-        systems.append(
-            {
-                "name": SYSTEM_NAMES[system], "machine": MACHINES[system], "entries": len(states) - states.count("na"),
-                "pass": states.count("pass"), "fail": states.count("fail"), "unknown": states.count("unknown"),
-            }
-        )
-    dates = sorted(p["date"] for d in libraries for p in d["platforms"] if p["state"] in ("pass", "fail"))
     # From the shortest build a reader knows to the longest.
     builds = {
         n: {"seconds": by_name[n]["platforms"][0]["seconds"], "with": by_name[n]["platforms"][0]["builtWith"]}
@@ -607,22 +621,11 @@ def landing(libraries: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "libraries": len(libraries),
         "sizes": sizes,
-        "lines": round(median(d["recipe"]["lines"] for d in libraries)),
-        # What each version takes besides what all versions share.
-        "versionLines": round(median(recipe_lines(d["recipe"]["files"][1]["text"]) for d in libraries)),
-        "kinds": kinds,
-        "systems": systems,
+        "systems": [SYSTEM_NAMES[system] for system in SYSTEMS],
         "everywhere": sum(all(p["state"] == "pass" for p in d["platforms"]) for d in libraries),
-        "from": dates[0], "to": dates[-1],
         "builds": builds,
-        "recipes": {name: data["recipe"] for name, data in by_name.items() if name == sizes["shown"]["name"]},
         "project": (TOOL / "examples" / "word-count" / "mud.toml").read_text(encoding="utf-8").strip(),
-        # A letter for each library on each system, in the order of the names.
-        "names": [d["name"] for d in libraries],
-        "states": [
-            "".join({"pass": "p", "fail": "f", "na": "n", "unknown": "u"}[d["platforms"][i]["state"]] for d in libraries)
-            for i in range(len(SYSTEMS))
-        ],
+        "shelves": shelves(by_name),
         "projects": built_projects(),
         "licence": licence,
     }

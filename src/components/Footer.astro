@@ -14,7 +14,8 @@ const groups = [
 		links: [
 			['Getting started', to('docs/getting-started/')],
 			['Existing CMake projects', to('docs/adopting/')],
-			['Projects built with it', to('projects/')],
+			['Open-source projects it builds', to('projects/')],
+			['What it does not do', to('docs/limits/')],
 			['Commands', to('docs/commands/')],
 			['How it works', to('docs/how-it-works/')],
 		],
@@ -23,7 +24,7 @@ const groups = [
 		title: 'Libraries',
 		links: [
 			['All libraries', to('lib/')],
-			['Add a library', to('docs/contributing-to-index/')],
+			['Add one to the index', to('docs/contributing-to-index/')],
 			['Recipe sizes compared', to('recipe-sizes/')],
 		],
 	},
@@ -49,8 +50,8 @@ const when = new Date(built).toLocaleString('en-GB', { dateStyle: 'long', timeSt
 <Default />
 <div class="site-foot">
 	<div class="foot-name">
-		<p class="wordmark"><Mark size={24} /> mudskipper</p>
-		<p>Works on {new Intl.ListFormat('en-GB').format(systems.map((s: any) => s.name))}.{!licence && ' No licence has been chosen yet.'}</p>
+		<p class="wordmark"><Mark size={28} /> mudskipper</p>
+		<p>A build and package tool for C and C++, on {new Intl.ListFormat('en-GB').format(systems)}.{!licence && ' No licence has been chosen yet.'}</p>
 	</div>
 	{
 		groups.map(({ title, links }) => (

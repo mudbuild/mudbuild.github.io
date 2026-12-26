@@ -3,24 +3,109 @@ import { readFileSync } from 'node:fs';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Code } from '@astrojs/starlight/components';
 import Session from '../components/Session.astro';
-import Cells from '../drawings/Cells.astro';
-import Key from '../drawings/Key.astro';
-import Outline from '../drawings/Outline.astro';
-import Path from '../drawings/Path.astro';
-import Project from '../drawings/Project.astro';
 import site from '../../site.json';
 import { library, to } from '../links';
 
-// Every number on the page is computed by data/build_data.py from the mud index, its
-// measurements and the notes quoted. None is typed here: checks/check.py looks.
+// Every number on the page is computed by data/build_data.py from the mud index and its
+// measurements. None is typed here: checks/check.py looks.
 const facts = JSON.parse(readFileSync('.data/landing.json', 'utf8'));
-const { projects, kinds, builds, sizes } = facts;
-const outlines = JSON.parse(readFileSync('data/recipe-sizes.json', 'utf8')).shown;
-const shown = { ...facts.recipes[sizes.shown.name], name: sizes.shown.name };
-
-const time = (seconds: number) => (seconds < 90 ? `${seconds} seconds` : `${Math.round(seconds / 60)} minutes`);
+const { projects, builds, sizes } = facts;
 const listed = (names: string[]) => new Intl.ListFormat('en-GB').format(names);
+const time = (seconds: number) => (seconds < 90 ? `${seconds} seconds` : `${Math.round(seconds / 60)} minutes`);
+const known = projects.named.length + projects.more;
+const systems = listed(facts.systems);
+const issues = `${site.tool.url}/issues`;
 
+const byHand = [
+	'Find the right release and download it',
+	'Work out its build options',
+	'Build it for debug, then again for release',
+	'Put it where CMake will find it',
+	'Repeat on Linux, macOS and Windows',
+	'Repeat for the next version',
+];
+
+// Real output, from the repository's documents, with lines left out: checks/check.py compares.
+const hero = {
+	text: `$ mud add fmt
+      Adding fmt 12.2.1 to dependencies
+$ mud run
+    Building fmt 12.2.1
+    Building hello v0.1.0 (dev)
+hello from fmt 120201`,
+};
+const walk = [
+	{
+		text: `$ mud add fmt
+      Adding fmt 12.2.1 to dependencies`,
+		title: 'You name a library',
+		about: 'One line goes into `mud.toml`. The exact commit goes into `mud.lock`, so everyone who builds the project gets the same source.',
+	},
+	{
+		text: `$ mud run
+    Fetching fmt 12.2.1
+    Building fmt 12.2.1`,
+		title: 'Your compiler builds it',
+		about: '`mud` compiles the library’s own source with your compiler and settings. There is no downloaded binary that might not match them.',
+	},
+	{
+		text: `    Building hello v0.1.0 (dev)
+     Running .mud/build/dev/bin/hello
+hello from fmt 120201`,
+		title: 'You include it',
+		about: 'The include paths and link lines for the library are already set. You write neither.',
+	},
+	{
+		text: `$ mud run
+    Finished dev in 0.04s`,
+		title: 'It is built once',
+		about: 'The finished library stays on your machine. Your next project with the same compiler and settings uses it without building it again.',
+	},
+];
+const forgotten = {
+	text: `/home/ada/p1/src/main.cpp:1:10: fatal error: 'fmt/format.h' file not found
+error: building \`p1\` failed
+  help: \`fmt/format.h\` is of \`fmt\`: mud add fmt`,
+};
+const viewer = `find_package(ZLIB REQUIRED)
+
+add_executable(viewer main.cpp)
+target_link_libraries(viewer PRIVATE ZLIB::ZLIB)`;
+const moves = [
+	{ command: 'mud build', store: false, about: 'The project builds as it is, with the zlib your machine has.' },
+	{ command: 'mud add zlib', store: true, about: 'From now on, `mud` builds zlib from source and `find_package` finds that one.' },
+	{ command: 'mud remove zlib', store: false, about: 'If you change your mind, the project uses your machine’s zlib again.' },
+	{ command: 'cmake -B build', store: false, about: 'Plain CMake still works at any step, with your machine’s zlib. Your colleagues need not use `mud`.' },
+];
+const misfit = {
+	text: `error: configuring \`app\` failed
+  help: \`libusb\` cannot come from mud, which builds static libraries, while this project needs it as a shared one: \`mud remove libusb\` undoes the add`,
+};
+const sides = [
+	{
+		title: 'From pinned source',
+		kind: 'in',
+		items: ['Every library you add', 'Every library those need'],
+		about: 'Every machine builds the same source, because `mud.lock` records the exact commit or checksum.',
+	},
+	{
+		title: 'From your machine',
+		kind: 'machine',
+		items: ['The compiler and the standard library', 'System libraries, such as OpenGL and X11', 'Tools a build runs, such as Python'],
+		about: 'In this part a `mud` build is not hermetic. When you change compilers, each library is built again for the new one.',
+	},
+	{
+		title: 'Kept out of the build',
+		kind: 'out',
+		items: ['Libraries from Homebrew or /usr/local', '`CFLAGS`, `CPATH` and similar variables', 'Downloads while CMake configures'],
+		about: 'On Linux one gap remains: a library that searches `/usr` by itself can still find a package installed there.',
+	},
+];
+const verdicts = [
+	{ said: 'isolated', about: 'No library came from the machine: all are hermetic.' },
+	{ said: 'isolated but for 1', about: 'One library came from the machine, because `mud.toml` lists it as an exception.' },
+	{ said: 'not isolated', about: 'The build may use any library of the machine, as plain CMake does. `mud status` lists those it used.' },
+];
 const bars = [
 	{ name: 'mud', lines: sizes.lines.mud },
 	{ name: 'vcpkg', lines: sizes.lines.vcpkg },
@@ -28,80 +113,6 @@ const bars = [
 ];
 const longest = Math.max(...bars.map((bar) => bar.lines));
 
-// Real output, from the repository's documents, with lines left out: checks/check.py compares.
-const hero = {
-	text: `$ mud add fmt
-      Adding fmt 12.2.1 to dependencies
-$ mud run
-    Fetching fmt 12.2.1
-    Building fmt 12.2.1
-    Building hello v0.1.0 (dev)
-    Finished dev in 4.22s
-     Running .mud/build/dev/bin/hello
-hello from fmt 120201`,
-};
-const steps = [
-	{
-		state: 'machine',
-		title: 'Build it as it is',
-		text: `$ mud build
- Configuring viewer (dev) as CMake does on this machine
-    Building viewer (dev)
-       Using 1 package from this machine: mud status lists it, mud init records it
-    Finished dev in 1.06s, not isolated`,
-		about: 'No file changes. The project uses the zlib of your machine, as with CMake: `not isolated`.',
-	},
-	{
-		state: 'store',
-		title: 'Move one library',
-		text: `$ mud add zlib
-    Creating mud.toml for \`viewer\`
-      Adding zlib 1.4 to dependencies
-$ mud build
-    Fetching zlib 1.4
-   Resolving zlib 1.4
-    Building zlib 1.4
- Configuring viewer v0.1.0 (dev) as CMake does on this machine
-    Building viewer v0.1.0 (dev)
-       Using nothing from this machine but its platform: without \`from-machine = ["*"]\` it stays so
-    Finished dev in 4.27s, not isolated
-$ mud status
-Package  From                     To move it to mud
-zlib     mud store 1.4, isolated`,
-		about: 'zlib is now built from source, at the version pinned in `mud.lock`. `CMakeLists.txt` stays as it was.',
-	},
-	{
-		state: 'back',
-		title: 'Or move it back',
-		text: `$ mud remove zlib
-    Removing zlib from dependencies
-$ mud build
- Configuring viewer v0.1.0 (dev) as CMake does on this machine
-    Building viewer v0.1.0 (dev)
-       Using 1 package from this machine: mud status lists it
-    Finished dev in 0.82s, not isolated`,
-		about: 'The project uses the zlib of your machine again. To leave `mud` altogether, delete `mud.toml`, `mud.lock` and `.mud/`.',
-	},
-] as const;
-const misfit = {
-	text: `error: configuring \`app\` failed
-  help: \`libusb\` cannot come from mud, which builds static libraries, while this project needs it as a shared one: \`mud remove libusb\` undoes the add`,
-};
-const fresh = {
-	text: `$ mud new hello
-    Creating application \`hello\`
-$ cd hello
-$ mud run
- Downloading ninja 1.13.2
- Downloading cmake 4.5.1
- Configuring hello v0.1.0 (dev)
-    Building hello v0.1.0 (dev)
-    Finished dev in 18.79s
-     Running .mud/build/dev/bin/hello
-Hello from hello!`,
-};
-
-const issues = `${site.tool.url}/issues`;
 const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
 
 // From docs/examples.md and docs/getting-started.md, compared as well.
@@ -113,9 +124,9 @@ cmake --build build --target mud`;
 
 <StarlightPage
 	frontmatter={{
-		title: 'Add a library to a C or C++ project',
+		title: 'A build and package tool for C and C++',
 		description:
-			'mud fetches a C or C++ library, builds it from source with your compiler, pins it in a lockfile and keeps it once per machine. It drives CMake and Ninja.',
+			'Name a C or C++ library, and mud fetches its source, builds it with your compiler and has it ready to include. Works in the CMake project you already have.',
 		template: 'splash',
 		hero: {},
 		pagefind: false,
@@ -123,24 +134,225 @@ cmake --build build --target mud`;
 >
 	<div class="landing home not-content">
 		<header class="hero band">
-			<h1 id="_top">C and C++ never came with a way to add a library to a project.</h1>
 			<div class="hero-say">
+				<h1 id="_top">Adding a C++ library shouldn’t be a project of its own.</h1>
 				<p class="hero-line">
-					Name one, and <code>mud</code> fetches its source, builds it with your compiler and pins it in a lockfile.
+					<strong><code>mud</code> is a build and package tool for C and C++.</strong> Name a library, and it fetches the source, builds it with your
+					compiler and has it ready to include. It runs CMake underneath, so you can use it in the CMake project you already have.
 				</p>
 				<p class="actions">
-					<a class="primary" href={to('docs/getting-started/')}>Read the docs</a>
-					<a class="quiet" href={to('lib/')}>Browse the libraries</a>
+					<a class="primary" href={to('docs/getting-started/')}>Get started</a>
+					<a class="quiet" href="#existing">I have a CMake project</a>
 				</p>
-				<p class="basis">
-					Not released yet: for now, <a href="#build">build it from source</a>.<br />
-					<code>mud</code> does not replace CMake. <a href="#existing">Keep your project as it is</a>.
+				<p class="basis">Not released yet: you build <code>mud</code> from source, which takes a few minutes.</p>
+			</div>
+			<div>
+				<div class="by-hand">
+					<p>Adding a library by hand</p>
+					<ul>
+						{byHand.map((step) => <li><s>{step}</s></li>)}
+					</ul>
+				</div>
+				<p class="sr-only">Adding a library with mud</p>
+				<Session text={hero.text} copy="mud add fmt" />
+			</div>
+		</header>
+
+		<div class="bank band">
+			<svg class="shore" viewBox="0 0 1600 40" preserveAspectRatio="none" aria-hidden="true">
+				<path d="M0 40V22c120-16 230-18 360-6s250 14 380 2 240-22 390-10 280 20 470 2v30z"></path>
+			</svg>
+			<ul>
+				<li>
+					<strong>{facts.libraries} libraries to add by name</strong>
+					{facts.everywhere} of them work on {systems} alike.
+				</li>
+				<li>
+					<strong>Works with the CMake you have</strong>
+					llama.cpp, Dolphin, OpenTTD and {known - 3} more projects build with no file changed.
+				</li>
+				<li>
+					<strong>Built by your own compiler</strong>
+					There are no prebuilt binaries that have to match it.
+				</li>
+			</ul>
+		</div>
+
+		<section aria-labelledby="works">
+			<div class="section-head">
+				<h2 id="works">From a name to an <code>#include</code></h2>
+			</div>
+			<ol class="walk">
+				{
+					walk.map((step) => (
+						<li>
+							<Session text={step.text} />
+							<div>
+								<h3>{step.title}</h3>
+								<p set:html={code(step.about)} />
+							</div>
+						</li>
+					))
+				}
+			</ol>
+			<div class="pair">
+				<div>
+					<h3>Forget one, and the error names it</h3>
+					<p>When a header is missing and <code>mud</code> knows the library it belongs to, the last line is the command to type.</p>
+					<Session text={forgotten.text} />
+				</div>
+				<div>
+					<h3>A new project is one short file</h3>
+					<p>This is all of the build file for a program that uses three libraries. You do not write a <code>CMakeLists.txt</code>.</p>
+					<Code code={facts.project} lang="toml" frame="code" title="mud.toml" />
+				</div>
+			</div>
+		</section>
+
+		<section class="existing band deep" aria-labelledby="existing">
+			<div class="section-head">
+				<h2 id="existing">Keep your CMake project. Move one library at a time.</h2>
+				<p>
+					<code>mud</code> does not replace CMake: it runs it. Type <code>mud build</code> beside your <code>CMakeLists.txt</code>, and the project builds as it did
+					before. Then hand over one library, or all of them, or none.
 				</p>
 			</div>
-			<Session text={hero.text} copy="mud add fmt" />
-			<div class="proof">
+			<div class="moving">
+				<figure>
+					<figcaption><strong>CMakeLists.txt</strong> stays the same all the way through</figcaption>
+					<pre><code set:html={viewer.replace(/^(find_package.*)$/m, '<mark>$1</mark>')} /></pre>
+				</figure>
+				<div class="leaving">
+					<h3>To leave, delete what <code>mud</code> added</h3>
+					<p>The first <code>mud add</code> creates two small files, <code>mud.toml</code> and <code>mud.lock</code>. Builds go into a <code>.mud</code> folder. Delete all three, and nothing of <code>mud</code> is left in the project.</p>
+				</div>
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">What you type</th>
+							<th scope="col">Where zlib comes from</th>
+						</tr>
+					</thead>
+					<tbody>
+						{
+							moves.map(({ command, store, about }) => (
+								<tr>
+									<th scope="row">
+										<code>{command}</code>
+										<p set:html={code(about)} />
+									</th>
+									<td>
+										<span class="sr-only">{store ? 'From mud' : 'From your machine'}</span>
+										<span aria-hidden="true" class:list={['place', { here: !store }]}>{!store && <b>zlib</b>}<small>your machine</small></span>
+										<span aria-hidden="true" class:list={['place', 'store', { here: store }]}>{store && <b>zlib</b>}<small>mud</small></span>
+									</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+			<div class="evidence">
+				<div class="wide">
+					<h3>Projects you may know that build with <code>mud build</code>, no file changed</h3>
+					<ul class="known">
+						{projects.named.map((project: any) => <li><a href={project.url}>{project.name}</a></li>)}
+						<li class="more"><a href={to('projects/')}>and {projects.more} more</a></li>
+					</ul>
+				</div>
+				<div>
+					<h3>If a library does not fit, you can step back</h3>
+					<p>The build stops, says why, and names the command that undoes the move. This project needs libusb as a shared library:</p>
+					<Session text={misfit.text} />
+				</div>
+				<div>
+					<h3>Already using something else?</h3>
+					<p>
+						<strong>FetchContent and CPM:</strong> <code>mud</code> reads your declarations and builds those libraries once for the machine, where it can, instead of
+						in every build folder.
+					</p>
+					<p>
+						<strong>vcpkg and Conan:</strong> libraries can stay with them while you move others.
+					</p>
+					<p class="onward"><a href={to('docs/adopting/')}>Guide for existing CMake projects</a></p>
+				</div>
+			</div>
+		</section>
+
+		<section aria-labelledby="hermetic">
+			<div class="section-head">
+				<h2 id="hermetic">Which zlib did you just link?</h2>
+				<p>
+					With plain CMake, usually the one that happens to be installed, and the next machine may have another. A build that takes nothing from the
+					machine is called <strong>hermetic</strong>. <code>mud</code> makes your libraries hermetic: in a new project from the start, in an existing one once you have
+					moved them all and taken one line out of <code>mud.toml</code>.
+				</p>
+			</div>
+			<div class="sides">
+				{
+					sides.map((side) => (
+						<div class={side.kind}>
+							<h3>{side.title}</h3>
+							<ul>{side.items.map((item) => <li set:html={code(item)} />)}</ul>
+							<p set:html={code(side.about)} />
+						</div>
+					))
+				}
+			</div>
+			<div class="verdict">
+				<div>
+					<h3>The build of a CMake project ends with the answer</h3>
+					<p>
+						The last line of each build ends in one of these. Where this page says hermetic, <code>mud</code> says <code>isolated</code>.
+					</p>
+					<p class="onward"><a href={to('docs/how-it-works/#isolation')}>Exactly what isolation covers</a></p>
+				</div>
+				<dl>
+					{
+						verdicts.map(({ said, about }) => (
+							<div>
+								<dt>{said}</dt>
+								<dd set:html={code(about)} />
+							</div>
+						))
+					}
+				</dl>
+			</div>
+		</section>
+
+		<section class="band raised" aria-labelledby="libraries">
+			<div class="section-head">
+				<h2 id="libraries">{facts.libraries} libraries, ready to add</h2>
+				<p>
+					Each one is built from source by CI on the systems it supports, together with a small program that uses it. Its page shows the results, the
+					versions and what to type.
+				</p>
+			</div>
+			<ul class="shelves">
+				{
+					facts.shelves.map((shelf: any) => (
+						<li>
+							<h3><a href={to(`lib/?category=${encodeURIComponent(shelf.category)}`)}>{shelf.category}</a> <small>{shelf.count}</small></h3>
+							<p>{shelf.names.map((name: string) => <><a href={library(name)}>{name}</a>{' '}</>)}</p>
+						</li>
+					))
+				}
+			</ul>
+			<p class="onward"><a href={to('lib/')}>Search all {facts.libraries} libraries</a></p>
+			<div class="missing">
+				<div>
+					<h3>Is yours missing?</h3>
+					<p>
+						<code>mud add &lt;name&gt; --git &lt;url&gt;</code> takes a library straight from its repository. Many that build with CMake need nothing else.
+					</p>
+					<p>
+						To add it for everyone, you write a recipe: the file that tells a package manager how to fetch and build a library. In <code>mud</code> it is
+						short.
+					</p>
+					<p class="onward"><a href={to('docs/contributing-to-index/')}>Add a library to the index</a></p>
+				</div>
 				<figure class="chart">
-					<figcaption>Lines in a library's package recipe</figcaption>
+					<figcaption>Lines in a typical recipe</figcaption>
 					<dl>
 						{
 							bars.map(({ name, lines }, i) => (
@@ -155,215 +367,111 @@ cmake --build build --target mud`;
 						}
 					</dl>
 					<p class="basis">
-						Median of the {sizes.count} libraries that all three package. <a href={to('recipe-sizes/')}>How they compare</a>
+						Median of the {sizes.count} libraries that all three package. Recipes for the other two also cover shared libraries and more platforms.{' '}
+						<a href={to('recipe-sizes/')}>The full comparison</a>
 					</p>
 				</figure>
-				<dl class="figures">
-					<div>
-						<dt>libraries to add by name, each built from source</dt>
-						<dd>{facts.libraries}</dd>
-					</div>
-					<div>
-						<dt>of them work on {listed(facts.systems.map((s: any) => s.name))}, checked by CI</dt>
-						<dd>{facts.everywhere}</dd>
-					</div>
-				</dl>
 			</div>
-		</header>
+		</section>
 
-		<section class="existing band deep" aria-labelledby="existing">
-			<div class="section-head">
-				<h2 id="existing"><code>mud</code> does not replace CMake. It runs it.</h2>
-				<p>
-					Your <code>CMakeLists.txt</code> stays the build, and plain CMake still works on it. <code>mud</code> supplies the libraries you
-					choose to move over.
-				</p>
+		<section aria-labelledby="questions">
+			<h2 id="questions">Fair questions</h2>
+			<div class="questions">
+				<div>
+					<h3>Is this another build system to learn?</h3>
+					<p>
+						No. <code>mud</code> runs CMake and Ninja. <code>mud.toml</code> holds settings and a list of libraries, and there is nothing to program in it. When a
+						new project needs more, you write ordinary CMake in <code>build.cmake</code>.
+					</p>
+				</div>
+				<div>
+					<h3>Why not vcpkg or Conan?</h3>
+					<p>
+						They are mature and have many more libraries. They also do things <code>mud</code> does not: shared libraries, building for another system,
+						and sharing finished binaries. If you need one of those today, use them.
+					</p>
+					<p>
+						With <code>mud</code> there is less to set up: no toolchain file to pass to CMake, no install step to run first. You can try it on one library while
+						the others stay where they are.
+					</p>
+				</div>
+				<div>
+					<h3>Will it use the libraries on my system?</h3>
+					<p>
+						In a new project, no. In an existing CMake project, yes, just as CMake does, until you move them. <code>mud status</code> lists each library
+						and where it came from.
+					</p>
+				</div>
+				<div>
+					<h3>Is it hermetic the way Bazel can be?</h3>
+					<p>
+						For your libraries, yes: pinned source, built without the machine’s own. Not for the compiler, which is the one you have installed. It is also no
+						security sandbox: a library’s build scripts run as your user.
+					</p>
+				</div>
 			</div>
-			<ol class="steps">
+		</section>
+
+		<section class="expect-section" aria-labelledby="expect">
+			<div>
+				<h2 id="expect">What to expect today</h2>
+				<p>These are the facts that decide whether <code>mud</code> suits you now.</p>
+				<p class="onward"><a href={to('docs/limits/')}>Everything <code>mud</code> does not do</a></p>
+			</div>
+			<dl class="expect">
+				<div>
+					<dt>Release</dt>
+					<dd>There is none yet. You build <code>mud</code> from source with a C++23 compiler, CMake and Ninja.</dd>
+				</div>
+				<div>
+					<dt>First build</dt>
+					<dd>
+						<code>mud</code> first downloads a CMake and a Ninja of its own. A library then takes as long as compiling it. On GitHub’s Linux machines that is {time(builds.fmt.seconds)} for fmt,{' '}
+						{time(builds.protobuf.seconds)} for protobuf and {time(builds.qt.seconds)} for Qt. Later builds reuse the result.
+					</dd>
+				</div>
+				<div>
+					<dt>Libraries</dt>
+					<dd>They are built as static libraries only. A library that can only be shared cannot be added.</dd>
+				</div>
+				<div>
+					<dt>Systems</dt>
+					<dd>{systems}. macOS has had the least testing. You cannot build for another system than the one you are on.</dd>
+				</div>
+				<div>
+					<dt>CMake projects</dt>
+					<dd>
+						<code>mud</code> is made to take a project as it is, but it does not yet build every one. If yours builds with <code>cmake -G Ninja</code> and not with <code>mud</code>,{' '}
+						<a href={issues}>please report it</a>. A project on another build system needs a <code>mud.toml</code> of its own.
+					</dd>
+				</div>
+				<div>
+					<dt>New projects</dt>
+					<dd>One that began with <code>mud new</code> has no <code>CMakeLists.txt</code>. If you leave <code>mud</code> later, you write one.</dd>
+				</div>
 				{
-					steps.map((step) => (
-						<li>
-							<div>
-								<h3>{step.title}</h3>
-								<p set:html={code(step.about)} />
-								<Project state={step.state} />
-							</div>
-							<Session text={step.text} />
-						</li>
-					))
+					!facts.licence && (
+						<div>
+							<dt>Licence</dt>
+							<dd>
+								None has been chosen yet for <code>mud</code> itself.
+							</dd>
+						</div>
+					)
 				}
-			</ol>
-			<div class="evidence">
-				<div>
-					<h3>Projects you know build with it</h3>
-					<p>
-						<code>mud</code> is made to take a CMake project as it is. Each of these builds with <code>mud build</code> just as it does with CMake: no{' '}
-						<code>mud.toml</code>, no changed file. If yours builds with CMake and not with <code>mud</code>, that is <a href={issues}>a bug to report</a>.
-					</p>
-					<ul class="known">
-						{projects.named.map((project: any) => <li><a href={project.url}>{project.name}</a></li>)}
-					</ul>
-					<p><a href={to('projects/')}>And {projects.more} more</a></p>
-				</div>
-				<div>
-					<h3>If a library does not fit, you are told</h3>
-					<p>
-						A library you move is built from source from then on. If that cannot work, the build stops, says why, and names the command that undoes it.
-						For a project that needs libusb as a shared library:
-					</p>
-					<Session text={misfit.text} />
-				</div>
-			</div>
-			<p class="onward"><a href={to('docs/adopting/')}>Guide for existing CMake projects</a></p>
+			</dl>
 		</section>
 
-		<section aria-labelledby="new">
-			<div class="section-head">
-				<h2 id="new">A new project is one short file</h2>
-				<p>This <code>mud.toml</code> is all it takes to build a program that uses three libraries. There is no CMakeLists.txt to write.</p>
-			</div>
-			<div class="pair">
-				<Session text={fresh.text} />
-				<Code code={facts.project} lang="toml" frame="code" title="mud.toml" />
-			</div>
-			<div class="way">
-				<h2 id="works">What happens to a library</h2>
-				<Path />
-				<p class="onward"><a href={to('docs/how-it-works/')}>How it works</a></p>
-			</div>
-		</section>
-
-		<section class="band raised" aria-labelledby="recipes">
-			<div class="section-head">
-				<h2 id="recipes">The whole recipe for {shown.name}</h2>
-				<p>
-					With these two files and the library's own CMake files, <code>mud</code> can fetch {shown.name} and build it.
+		<section class="start band deep" aria-labelledby="build">
+			<div>
+				<h2 id="build">Try it on something small</h2>
+				<p>Build <code>mud</code> with these four lines. Then run <code>mud new hello</code>, or <code>mud build</code> in a CMake project you have.</p>
+				<p class="actions">
+					<a class="primary" href={to('docs/getting-started/#install')}>Steps for each system</a>
+					<a class="quiet" href={site.tool.url}>Source on GitHub</a>
 				</p>
 			</div>
-			<div class="recipe">
-				<div>
-					{shown.files.map((file: any) => <Code code={file.text} lang="toml" frame="code" title={file.name} wrap />)}
-					<p class="basis">
-						A typical recipe is {kinds.cmake.median} lines for a library that builds with CMake, and {kinds.commands.median} for one with another
-						build system. A further version adds {facts.versionLines} lines. <a href={to('docs/adding-libraries/')}>Write one</a>
-					</p>
-				</div>
-				<figure>
-					<div class="outlines">
-						<div>
-							<Outline lines={outlines.mud} ours />
-							<p><b>{outlines.mud.length}</b> mud</p>
-						</div>
-						<div>
-							<Outline lines={outlines.vcpkg} />
-							<p><b>{outlines.vcpkg.length}</b> vcpkg</p>
-						</div>
-						<div>
-							<Outline lines={outlines.conan} />
-							<p><b>{outlines.conan.length}</b> Conan Center</p>
-						</div>
-					</div>
-					<figcaption class="basis">
-						Lines in each recipe for {shown.name}, drawn as bars. The other two also cover things <code>mud</code> does not, such as shared libraries.
-						<a href={to('recipe-sizes/')}>What else</a>
-					</figcaption>
-				</figure>
-			</div>
-		</section>
-
-		<section class="does" aria-labelledby="does">
-			<h2 id="does">What you get</h2>
-			<div class="cards">
-				<article>
-					<h3>No binaries that do not match</h3>
-					<p>
-						A prebuilt library has to match your compiler, standard library and flags. <code>mud</code> builds it with yours, and again when one of
-						these changes:
-					</p>
-					<Key />
-					<p class="basis">
-						Static libraries only, for now. <a href={to('docs/how-it-works/#the-build-key')}>The full list</a>
-					</p>
-				</article>
-				<article>
-					<h3>You see where each library came from</h3>
-					<p>An isolated build takes no library from your machine, so it does not depend on what is installed there. The last line of every build says which kind it was:</p>
-					<dl class="isolation">
-						<div>
-							<dt>not isolated</dt>
-							<dd>Some libraries came from your machine, where CMake found them.</dd>
-						</div>
-						<div>
-							<dt>isolated but for 1</dt>
-							<dd>One did, because your <code>mud.toml</code> allows it.</dd>
-						</div>
-						<div>
-							<dt>isolated</dt>
-							<dd>None did. All of them were built from source.</dd>
-						</div>
-					</dl>
-					<p class="basis"><a href={to('docs/how-it-works/#what-isolation-does-not-cover')}>What isolated covers</a></p>
-				</article>
-				<article class="whole">
-					<h3>Every library is tested on every system it supports</h3>
-					<p>CI builds it from source, then compiles and runs a small program that uses it.</p>
-					<div class="measured-on">
-						{
-							facts.systems.map((system: any, i: number) => (
-								<div>
-									<Cells states={facts.states[i]} />
-									<p>
-										<strong>{system.name}</strong> {system.pass} pass, <span class="state-fail">{system.fail} {system.fail === 1 ? 'fails' : 'fail'}</span>,{' '}
-										{facts.libraries - system.entries} not available{system.unknown > 0 && `, ${system.unknown} not tested yet`}
-									</p>
-								</div>
-							))
-						}
-					</div>
-					<p class="basis">One square for each library. <a href={to('lib/')}>Look one up</a></p>
-				</article>
-			</div>
-		</section>
-
-		<section class="band" aria-labelledby="libraries">
-			<div class="section-head">
-				<h2 id="libraries">All {facts.libraries} libraries</h2>
-				<p><a href={to('lib/')}>Search them</a> by header, target or subject. <a class="skip" href="#not">Skip the names</a></p>
-			</div>
-			<ul class="wall">
-				{facts.names.map((name: string) => <li><a href={library(name)}>{name}</a></li>)}
-			</ul>
-		</section>
-
-		<section aria-labelledby="not">
-			<h2 id="not">What it is not</h2>
-			<div class="cards thirds">
-				<article>
-					<h3>A new build language</h3>
-					<p>
-						<code>mud.toml</code> only holds settings. For anything beyond them you write ordinary CMake, in <code>build.cmake</code>.
-					</p>
-				</article>
-				<article>
-					<h3>A source of prebuilt binaries</h3>
-					<p>
-						The first build of a library takes as long as compiling it: {time(builds.fmt.seconds)} for fmt, {time(builds.qt.seconds)} for Qt on
-						GitHub's Linux machines. After that it is reused.
-					</p>
-				</article>
-				<article>
-					<h3>Released</h3>
-					<p>There is no release to download yet. To try <code>mud</code>, build it from source.</p>
-				</article>
-			</div>
-			<div class="build">
-				<div>
-					<h2 id="build">Build it</h2>
-					<p>With a C++23 compiler, CMake and Ninja.</p>
-					<p class="onward"><a href={to('docs/getting-started/#install')}>The steps for each system</a></p>
-				</div>
-				<Session text={building.replace(/^/gm, '$ ')} copy={building} />
-			</div>
+			<Session text={building.replace(/^/gm, '$ ')} copy={building} />
 		</section>
 	</div>
 </StarlightPage>

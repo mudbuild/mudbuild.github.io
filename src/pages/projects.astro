@@ -25,7 +25,7 @@ const either = data.projects.filter((p: any) => Object.keys(systems).some((s) =>
 
 <StarlightPage
 	frontmatter={{
-		title: 'Open-source projects built with mud',
+		title: 'Does mud build real projects?',
 		description: `${data.projects.length} open-source C and C++ projects, and whether each builds with CMake and with mud build on Linux, macOS and Windows.`,
 		template: 'splash',
 		hero: {},
@@ -33,12 +33,14 @@ const either = data.projects.filter((p: any) => Object.keys(systems).some((s) =>
 	}}
 >
 	<div class="landing sizes not-content">
-		<h1 id="_top">Open-source projects built with mud</h1>
+		<h1 id="_top">Does <code>mud</code> build real projects?</h1>
 		<p class="lead">
-			We built {data.projects.length} open-source projects with CMake, and again with <code>mud build</code>. Wherever CMake succeeded, <code
-				>mud build</code
-			> did too: {either} projects, {count('linux')} of them on Linux, {count('windows')} on Windows and {count('macos')} on macOS, where most are
-			still to be tried.
+			So far, it has built every one here that CMake could build on the same machine. We took {data.projects.length} open-source projects that use CMake, built each with
+			CMake, and built it again with <code>mud build</code>. {either} of them build with both.
+		</p>
+		<p>
+			That is {count('linux')} on Linux, {count('windows')} on Windows and {count('macos')} on macOS, where most have not been tried yet. The projects have nothing to
+			do with <code>mud</code>, and their makers do not use it. They do not cover every way to use CMake, so yours may still find a gap.
 		</p>
 
 		<section aria-labelledby="read">
@@ -54,7 +56,7 @@ const either = data.projects.filter((p: any) => Object.keys(systems).some((s) =>
 						>mud add</code
 					> shown, <code>mud</code> supplied it and built the project.
 				</li>
-				<li><strong>Builds with mud only:</strong> CMake stopped, for example because the installed CMake was too old. <code>mud</code> brings its own.</li>
+				<li><strong>Builds with <code>mud</code> only:</strong> CMake stopped, for example because the installed CMake was too old. <code>mud</code> brings its own.</li>
 				<li><strong>–</strong> The project does not support that system.</li>
 			</ul>
 		</section>
@@ -105,7 +107,7 @@ const either = data.projects.filter((p: any) => Object.keys(systems).some((s) =>
 				exception: their instructions set options, which <code>mud</code> reads from a <code>mud.toml</code>.
 			</p>
 			<p>This compares builds. The projects' own tests were not compared.</p>
-			<p><a href={to('docs/adopting/')}>Use mud with an existing CMake project</a></p>
+			<p class="onward"><a href={to('docs/adopting/')}>Try it on your own CMake project</a></p>
 		</section>
 	</div>
 </StarlightPage>
