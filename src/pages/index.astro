@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Code } from '@astrojs/starlight/components';
 import Session from '../components/Session.astro';
-import Skipper from '../drawings/Skipper.astro';
 import site from '../../site.json';
 import { library, to } from '../links';
 
@@ -147,8 +146,7 @@ cmake --build build --target mud`;
 				</p>
 				<p class="basis">Not released yet: you build <code>mud</code> from source, which takes a few minutes.</p>
 			</div>
-			<div class="before-after">
-				<Skipper />
+			<div>
 				<div class="by-hand">
 					<p>Adding a library by hand</p>
 					<ul>

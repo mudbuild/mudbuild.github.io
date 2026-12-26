@@ -1,12 +1,10 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import Skipper from '../drawings/Skipper.astro';
 import { to } from '../links';
 ---
 
 <StarlightPage frontmatter={{ title: 'Page not found', template: 'splash', hero: {}, pagefind: false }}>
-	<div class="landing not-found not-content">
-		<Skipper />
+	<div class="landing not-content">
 		<h1 id="_top">Page not found</h1>
 		<p class="lead">
 			The address may be mistyped, or the page has moved. Try the search above, the <a href={to('docs/')}>documentation</a>, or the <a

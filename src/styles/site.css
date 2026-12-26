@@ -58,7 +58,7 @@
 	   in). `line` only divides, inside a table or a list. */
 	--raised: var(--sl-color-gray-6);
 
-	/* The colours of the fish: its fins mark what mud does, and the main button. */
+	/* Clay marks what mud does, and the main button. */
 	--clay: #e58a4c;
 	--clay-pale: #f3ab78;
 	--ink: #0b2a27;
@@ -723,55 +723,6 @@ html:has(.home) .page {
 	margin-top: var(--space-5);
 	color: var(--sl-color-gray-2);
 }
-.before-after {
-	position: relative;
-	padding-top: 7.125rem;
-}
-/* The fish stands on the card. */
-.before-after > :first-child {
-	position: absolute;
-	top: 0;
-	right: 1.25rem;
-	width: auto;
-	height: 7.4375rem;
-}
-.skipper .skin {
-	fill: #4f9d90;
-}
-.skipper .far {
-	fill: #2f6f66;
-}
-.skipper .pale {
-	fill: #b4ddd3;
-}
-.skipper .fin {
-	fill: var(--clay);
-}
-.skipper .fin.shade {
-	fill: #b9652f;
-}
-.skipper .eye {
-	fill: #fdfaf0;
-}
-.skipper .pupil {
-	fill: var(--ink);
-}
-.skipper :is(.ray, .mouth, .fold, .fleck) {
-	fill: none;
-	stroke: #a9522a;
-	stroke-width: 5;
-	stroke-linecap: round;
-}
-.skipper .mouth {
-	stroke: var(--ink);
-}
-.skipper .fold {
-	stroke: #3d8377;
-}
-.skipper .fleck {
-	stroke: #7cc4b6;
-	stroke-width: 11;
-}
 .by-hand {
 	padding: var(--space-4) var(--space-5) 2.25rem;
 	border-radius: var(--radius-xl) var(--radius-xl) 0 0;
@@ -1117,10 +1068,6 @@ html:has(.home) .page {
 	border-bottom: 1px solid var(--sl-color-gray-5);
 	font-size: 1rem;
 }
-.not-found .skipper {
-	display: block;
-	margin-bottom: var(--space-5);
-}
 .landing .shelves h3 a {
 	color: var(--sl-color-white);
 	text-decoration: none;
@@ -1249,7 +1196,7 @@ html:has(.home) .page {
 		grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
 		gap: var(--space-7);
 		align-items: center;
-		padding-block: var(--space-4) 3.25rem;
+		padding-block: 3.25rem 4.5rem;
 	}
 	.bank ul,
 	.sides {
@@ -1994,7 +1941,6 @@ html:has(.home) .site-foot {
 	.session pre {
 		white-space: pre-wrap;
 	}
-	.skipper,
 	.site-foot nav {
 		display: none;
 	}
