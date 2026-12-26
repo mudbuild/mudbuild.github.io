@@ -57,15 +57,15 @@ hello from fmt 120201`,
 	},
 	{
 		text: `$ mud run
-    Finished dev in 0.04s`,
+    Finished dev in 0.04s, isolated`,
 		title: 'It is built once',
-		about: 'The finished library stays on your machine. Your next project with the same compiler and settings uses it without building it again.',
+		about: 'The finished library stays on your machine. Your next project with the same compiler and settings uses it without building it again. `isolated` means that no library installed on the system could get into the build.',
 	},
 ];
 const forgotten = {
 	text: `/home/ada/p1/src/main.cpp:1:10: fatal error: 'fmt/format.h' file not found
 error: building \`p1\` failed
-  help: \`fmt/format.h\` is of \`fmt\`: mud add fmt`,
+  help: \`fmt/format.h\` belongs to \`fmt\`: mud add fmt`,
 };
 const viewer = `find_package(ZLIB REQUIRED)
 
@@ -102,9 +102,13 @@ const sides = [
 	},
 ];
 const verdicts = [
-	{ said: 'isolated', about: 'No library came from the machine: all are hermetic.' },
-	{ said: 'isolated but for 1', about: 'One library came from the machine, because `mud.toml` lists it as an exception.' },
-	{ said: 'not isolated', about: 'The build may use any library of the machine, as plain CMake does. `mud status` lists those it used.' },
+	{ said: 'not isolated', about: 'The build used something installed on this machine, or a download without a checksum. `mud status` lists it.' },
+	{
+		said: 'no library from this machine',
+		about: 'This build used no library installed on this machine. If you were moving them to `mud`, you are done. One installed tomorrow could still be picked up: delete the `from-machine` line from `mud.toml` to rule that out, and the build is `isolated`.',
+	},
+	{ said: 'isolated', about: 'The build cannot use a library installed on this machine. Your libraries are hermetic.' },
+	{ said: 'isolated but for 1', about: 'The build can use one library installed on this machine, which `mud.toml` lists as an exception, and no other.' },
 ];
 const bars = [
 	{ name: 'mud', lines: sizes.lines.mud },
@@ -283,7 +287,7 @@ cmake --build build --target mud`;
 			<div class="section-head">
 				<h2 id="hermetic">Which zlib did you just link?</h2>
 				<p>
-					With plain CMake, usually the one that happens to be installed, and the next machine may have another. A build that takes nothing from the
+					With plain CMake, usually the one that happens to be installed, and the next machine may have another. A build that can take nothing from the
 					machine is called <strong>hermetic</strong>. <code>mud</code> makes your libraries hermetic: in a new project from the start, in an existing one once you have
 					moved them all and taken one line out of <code>mud.toml</code>.
 				</p>
@@ -301,9 +305,10 @@ cmake --build build --target mud`;
 			</div>
 			<div class="verdict">
 				<div>
-					<h3>The build of a CMake project ends with the answer</h3>
+					<h3>Every build ends with the answer</h3>
 					<p>
-						The last line of each build ends in one of these. Where this page says hermetic, <code>mud</code> says <code>isolated</code>.
+						Where this page says hermetic, <code>mud</code> says <code>isolated</code>. A new project is <code>isolated</code> from its first build. A CMake project gets there
+						as you move its libraries, and the last line of each build says how far it is.
 					</p>
 					<p class="onward"><a href={to('docs/how-it-works/#isolation')}>Exactly what isolation covers</a></p>
 				</div>

@@ -260,12 +260,12 @@ def check_landing() -> list[str]:
     viewer = re.search(r"const viewer = `([^`]*)`", source)
     if viewer.group(1) not in (REPO_ROOT / "docs" / "adopting.md").read_text(encoding="utf-8"):
         errors.append("docs/adopting.md does not have the CMakeLists.txt of the landing page")
-    verdicts = re.findall(r"\{ said: '([^']*)'", source)
+    verdicts = re.findall(r"\bsaid: '([^']*)'", source)
     for verdict in verdicts:
         if f", {verdict.replace('1', '<N>')}`" not in specified:
             errors.append(f"docs/contracts/wrapped.md does not end a build with `{verdict}`, which the landing page explains")
-    if len(verdicts) != 3:
-        errors.append(f"the landing page explains {len(verdicts)} ends of a build, not three")
+    if len(verdicts) != 4:
+        errors.append(f"the landing page explains {len(verdicts)} ends of a build, not four")
     markup = re.sub(r"\{[^{}]*\}", "", source.split("---", 2)[2])
     for text in re.findall(r">([^<>{}]+)<", markup):
         # C++23 is a name.
