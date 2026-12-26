@@ -727,7 +727,7 @@ html:has(.home) .page {
 	position: relative;
 	padding-top: 7.125rem;
 }
-/* What stands on the card: any drawing whose lower edge is its feet. A square one fits as well. */
+/* The fish stands on the card. */
 .before-after > :first-child {
 	position: absolute;
 	top: 0;

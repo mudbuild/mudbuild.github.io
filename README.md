@@ -76,7 +76,7 @@ They are the `notes.md` files of the mud index, whose [CONTRIBUTING.md](https://
 
 ## Drawings
 
-Everything drawn is SVG written by hand, in [src/drawings](src/drawings): the mudskipper of the landing page, and the outline of a recipe. The mark is [brand/c-letter.svg](brand/c-letter.svg); it stands in a square, in `src/components/Mark.astro`, `public/favicon.svg` and `brand/social.html`, and a square drawing with colours of its own can take its place in each. `brand/` also has the other candidates for the mark; [marks.png](brand/marks.png) shows them all, from `marks.html`, which `python3 brand/sheet.py` writes. `public/social.png` is a picture of `brand/social.html`.
+Everything drawn is SVG written by hand, in [src/drawings](src/drawings): the mudskipper of the landing page, and the outline of a recipe. The mark is the "m" with two eyes, [brand/c-letter.svg](brand/c-letter.svg); `src/components/Mark.astro`, `public/favicon.svg` and `brand/social.html` show it. `brand/` also has the other candidates for the mark; [marks.png](brand/marks.png) shows them all, from `marks.html`, which `python3 brand/sheet.py` writes. `public/social.png` is a picture of `brand/social.html`.
 
 ## Words
 
