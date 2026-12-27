@@ -14,12 +14,15 @@
   repository's documents have, and the sizes of recipes it and the page on them show are those of
   data/recipe-sizes.json.
 - The landing page says what `mud` is, what it is not and what it does not do yet.
+- The commands that install `mud` are those of the tool's README.md, and no page says that there is
+  no release or no licence.
 - The words of these pages are a visitor's, not those of how the tool was tested.
 - Pages: one h1, headings in order, ids once, a name for every control; colours with contrast.
 """
 
 from __future__ import annotations
 
+import html
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -242,7 +245,6 @@ def check_landing() -> list[str]:
         return all(line.removeprefix("$ ") in rest for line in shown.splitlines())
 
     sessions = [s.replace("\\`", "`") for s in re.findall(r"text: `((?:[^`\\]|\\.)*)`", source)]
-    building = re.search(r"const building = `([^`]*)`", source)
     # What mud says of a library that does not fit is specified, word by word.
     specified = (REPO_ROOT / "docs" / "contracts" / "wrapped.md").read_text(encoding="utf-8")
     said = [s for s in sessions if s.startswith("error: ")]
@@ -250,9 +252,7 @@ def check_landing() -> list[str]:
     for text in said:
         if text.partition("  help: ")[2] not in specified:
             errors.append(f"docs/contracts/wrapped.md does not have the landing page's `{text}`")
-    # The clone is in one document, the build in another.
-    shown = [*sessions, *("\n".join(part) for part in (building.group(1).splitlines()[:1], building.group(1).splitlines()[2:]))]
-    for each in shown:
+    for each in sessions:
         if not any(inside(each, lines) for lines in texts):
             errors.append(f"the landing page's `{each.splitlines()[0]}` and what follows it are not in the documents")
     if (len(sessions), len(said)) != (6, 1):
@@ -268,14 +268,45 @@ def check_landing() -> list[str]:
         errors.append(f"the landing page explains {len(verdicts)} ends of a build, not four")
     markup = re.sub(r"\{[^{}]*\}", "", source.split("---", 2)[2])
     for text in re.findall(r">([^<>{}]+)<", markup):
-        # C++23 is a name.
-        if re.search(r"\d", text.replace("C++23", "")):
+        # What may change may do so until version 1.0, whatever the version is now. SHA-256 is a name.
+        if re.search(r"\d", text.replace("version 1.0", "").replace("SHA-256", "")):
             errors.append(f"the landing page has a number typed in its text: `{' '.join(text.split())}`")
     text = " ".join(" ".join(Page(DIST / "index.html").words).split())
     # What somebody who knows nothing has to find, in the words they would look for.
-    for needed in ("is a build and package tool for C and C++", "Not released yet", "does not replace CMake", "hermetic", "static libraries only", "it does not yet build every one"):
+    for needed in ("is a build and package tool for C and C++", "a preview", "does not replace CMake", "hermetic", "static libraries only", "it does not yet build every one"):
         if needed not in text:
             errors.append(f"the landing page does not say `{needed}`")
+    return errors
+
+
+# What was true before the first release.
+GONE = re.compile(r"not (yet )?(been )?released|unreleased|\bno (public )?release\b|\bno licen[cs]e\b|licen[cs]e has been chosen|none has been chosen", re.I)
+
+
+def check_release(pages: dict[Path, Page]) -> list[str]:
+    """The install commands, as they are in the tool's README.md, and nothing that says one cannot install."""
+    errors = []
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    wanted = {line for line in readme.splitlines() if re.search(r"/install\.(sh|ps1)\b", line) and " " in line}
+    if len(wanted) != 2:
+        errors.append(f"the tool's README.md has {len(wanted)} commands that install mud, not two")
+    known = index_reader.load_index(INDEX)
+    for page in pages.values():
+        library = re.fullmatch(r"lib/([^/]+)/index\.html", page.name)
+        note = "".join(v.notes for v in known[library.group(1)].versions) if library else ""
+        text = " ".join(" ".join(page.words).split())
+        for found in GONE.finditer(text):
+            if found.group(0) not in note:
+                errors.append(f"{page.name}: says `{text[max(0, found.start() - 40):found.end() + 40]}`, but mud is released, under the MIT licence")
+        if page.name.startswith("docs/"):
+            continue
+        shown = [" ".join(code.split()).removeprefix("PS> ").removeprefix("$ ") for code in page.code if "/install." in code]
+        if page.name == "index.html" and set(shown) != wanted:
+            errors.append(f"index.html: installs mud with {sorted(set(shown))}, the tool's README.md with {sorted(wanted)}")
+        errors += [f"{page.name}: `{each}` is not a command of the tool's README.md" for each in set(shown) - wanted if page.name != "index.html"]
+        copied = {html.unescape(c) for c in re.findall(r'data-copy="([^"]*/install\.[^"]*)"', page.path.read_text(encoding="utf-8"))}
+        if copied != set(shown):
+            errors.append(f"{page.name}: copies {sorted(copied)}, but shows {sorted(set(shown))}")
     return errors
 
 
@@ -376,7 +407,7 @@ def main() -> int:
         print("error: no site in dist/: npm run build", file=sys.stderr)
         return 1
     pages = {path.resolve(): Page(path) for path in sorted(DIST.rglob("*.html"))}
-    errors = check_links(pages) + check_libraries() + check_commands(pages) + check_landing() + check_sizes() + check_words(pages) + check_pages(pages)
+    errors = check_links(pages) + check_libraries() + check_commands(pages) + check_landing() + check_sizes() + check_words(pages) + check_release(pages) + check_pages(pages)
     for error in errors[:60]:
         print(f"error: {error}", file=sys.stderr)
     if errors:
