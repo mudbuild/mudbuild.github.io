@@ -616,13 +616,20 @@ def release() -> dict[str, str]:
     return {"version": found.group(1), "url": f"{TOOL_URL}/releases/tag/v{found.group(1)}"}
 
 
-def install_commands() -> dict[str, str]:
-    """The commands under `## Install` of the tool's README.md, one for each kind of shell."""
+def install_commands() -> dict[str, Any]:
+    """The commands under `## Install` of the tool's README.md: for each kind of shell the script, and
+    the package manager with what it takes."""
     section = (TOOL / "README.md").read_text(encoding="utf-8").partition("\n## Install\n")[2].partition("\n## ")[0]
     found = dict(re.findall(r"^```(sh|powershell)\n([^\n]+)\n```$", section, re.M))
     if set(found) != {"sh", "powershell"}:
         raise SystemExit("error: the tool's README.md does not have one command for sh and one for PowerShell under `## Install`")
-    return {"unix": found["sh"], "windows": found["powershell"]}
+    managers = {name: re.findall(r"`([^`]+)`", said) for name, said in re.findall(r"^- (Homebrew|Scoop), ([^\n]+)$", section, re.M)}
+    if set(managers) != {"Homebrew", "Scoop"} or not all(managers.values()):
+        raise SystemExit("error: the tool's README.md does not have the commands for Homebrew and Scoop under `## Install`")
+    return {
+        "unix": {"script": found["sh"], "manager": "Homebrew", "commands": managers["Homebrew"]},
+        "windows": {"script": found["powershell"], "manager": "Scoop", "commands": managers["Scoop"]},
+    }
 
 
 def licence() -> str:

@@ -1,13 +1,14 @@
 ---
-/** The command that installs `mud`, for the system one chooses. The commands are those of the tool's
-    README.md. The switch works without scripts, and a browser that cannot do it shows both. */
+/** The commands that install `mud`, for the system one chooses: the script, and below it a package
+    manager. They are those of the tool's README.md. The switch works without scripts, and a browser
+    that cannot do it shows both systems. */
 import { readFileSync } from 'node:fs';
 import Copy from './Copy.astro';
 const { id } = Astro.props as { id: string };
 const { install } = JSON.parse(readFileSync('.data/landing.json', 'utf8'));
 const systems = [
-	{ system: 'unix', name: 'Linux and macOS', prompt: '$', command: install.unix },
-	{ system: 'windows', name: 'Windows', prompt: 'PS>', command: install.windows, where: 'In PowerShell:' },
+	{ system: 'unix', name: 'Linux and macOS', prompt: '$', ...install.unix },
+	{ system: 'windows', name: 'Windows', prompt: 'PS>', ...install.windows, where: 'In PowerShell:' },
 ];
 ---
 
@@ -24,15 +25,29 @@ const systems = [
 		}
 	</fieldset>
 	{
-		systems.map(({ system, prompt, command, where }) => (
-			<div class="install-line" data-system={system}>
-				{where && <span class="sr-only">{where}</span>}
-				<code>
-					<span aria-hidden="true">{prompt} </span>
-					{/* A line that does not fit breaks after a slash. */}
-					{command.split(/(?<=\w\/)/).map((part: string) => <>{part}<wbr /></>)}
-				</code>
-				<Copy text={command} />
+		systems.map(({ system, prompt, script, manager, commands, where }) => (
+			<div class="install-with" data-system={system}>
+				<div class="install-line">
+					{where && <span class="sr-only">{where}</span>}
+					<code>
+						<span aria-hidden="true">{prompt} </span>
+						{/* A line that does not fit breaks after a slash. */}
+						{script.split(/(?<=\w\/)/).map((part: string) => <>{part}<wbr /></>)}
+					</code>
+					<Copy text={script} />
+				</div>
+				<div class="install-line other">
+					<p>
+						or with {manager}:{' '}
+						{commands.map((command: string, i: number) => (
+							<>
+								{i > 0 && ' then '}
+								<code>{command}</code>
+							</>
+						))}
+					</p>
+					<Copy text={commands.join('\n')} />
+				</div>
 			</div>
 		))
 	}
