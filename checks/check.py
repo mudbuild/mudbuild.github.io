@@ -288,8 +288,9 @@ def check_release(pages: dict[Path, Page]) -> list[str]:
     errors = []
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     wanted = {line for line in readme.splitlines() if re.search(r"/install\.(sh|ps1)\b", line) and " " in line}
-    if len(wanted) != 2:
-        errors.append(f"the tool's README.md has {len(wanted)} commands that install mud, not two")
+    wanted |= {command for command in re.findall(r"`([^`\n]+)`", readme) if command.startswith(("brew ", "scoop "))}
+    if len(wanted) != 5:
+        errors.append(f"the tool's README.md has {len(wanted)} commands that install mud, not five (two scripts, one of Homebrew, two of Scoop)")
     known = index_reader.load_index(INDEX)
     for page in pages.values():
         library = re.fullmatch(r"lib/([^/]+)/index\.html", page.name)
@@ -300,11 +301,13 @@ def check_release(pages: dict[Path, Page]) -> list[str]:
                 errors.append(f"{page.name}: says `{text[max(0, found.start() - 40):found.end() + 40]}`, but mud is released, under the MIT licence")
         if page.name.startswith("docs/"):
             continue
-        shown = [" ".join(code.split()).removeprefix("PS> ").removeprefix("$ ") for code in page.code if "/install." in code]
+        codes = [" ".join(code.split()).removeprefix("PS> ").removeprefix("$ ") for code in page.code]
+        shown = [code for code in codes if "/install." in code or code.startswith(("brew ", "scoop ")) and "mud" in code]
         if page.name == "index.html" and set(shown) != wanted:
             errors.append(f"index.html: installs mud with {sorted(set(shown))}, the tool's README.md with {sorted(wanted)}")
         errors += [f"{page.name}: `{each}` is not a command of the tool's README.md" for each in set(shown) - wanted if page.name != "index.html"]
-        copied = {html.unescape(c) for c in re.findall(r'data-copy="([^"]*/install\.[^"]*)"', page.path.read_text(encoding="utf-8"))}
+        copies = [html.unescape(c) for c in re.findall(r'data-copy="([^"]*)"', page.path.read_text(encoding="utf-8"))]
+        copied = {line for c in copies for line in c.splitlines() if "/install." in line or line.startswith(("brew ", "scoop ")) and "mud" in line}
         if copied != set(shown):
             errors.append(f"{page.name}: copies {sorted(copied)}, but shows {sorted(set(shown))}")
     return errors
