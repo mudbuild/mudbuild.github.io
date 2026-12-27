@@ -608,6 +608,30 @@ def sources() -> dict[str, Any]:
     }
 
 
+def release() -> dict[str, str]:
+    """The newest version in the tool's changelog, and its page with what may change."""
+    found = re.search(r"^## (\d+\.\d+\.\d+)$", (TOOL / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+    if not found:
+        raise SystemExit("error: the tool's CHANGELOG.md has no version")
+    return {"version": found.group(1), "url": f"{TOOL_URL}/releases/tag/v{found.group(1)}"}
+
+
+def install_commands() -> dict[str, str]:
+    """The commands under `## Install` of the tool's README.md, one for each kind of shell."""
+    section = (TOOL / "README.md").read_text(encoding="utf-8").partition("\n## Install\n")[2].partition("\n## ")[0]
+    found = dict(re.findall(r"^```(sh|powershell)\n([^\n]+)\n```$", section, re.M))
+    if set(found) != {"sh", "powershell"}:
+        raise SystemExit("error: the tool's README.md does not have one command for sh and one for PowerShell under `## Install`")
+    return {"unix": found["sh"], "windows": found["powershell"]}
+
+
+def licence() -> str:
+    """The tool's licence file, which has to be the licence that the pages name."""
+    if not (TOOL / "LICENSE").read_text(encoding="utf-8").startswith("MIT License\n"):
+        raise SystemExit("error: the tool's LICENSE is not the MIT licence, which the pages say it is")
+    return "LICENSE"
+
+
 def landing(libraries: list[dict[str, Any]]) -> dict[str, Any]:
     """Every number of the landing page."""
     by_name = {data["name"]: data for data in libraries}
@@ -617,7 +641,6 @@ def landing(libraries: list[dict[str, Any]]) -> dict[str, Any]:
         n: {"seconds": by_name[n]["platforms"][0]["seconds"], "with": by_name[n]["platforms"][0]["builtWith"]}
         for n in ("fmt", "protobuf", "qt")
     }
-    licence = next((p.name for p in sorted(TOOL.glob("LICENSE*"))), None)
     return {
         "libraries": len(libraries),
         "sizes": sizes,
@@ -627,7 +650,9 @@ def landing(libraries: list[dict[str, Any]]) -> dict[str, Any]:
         "project": (TOOL / "examples" / "word-count" / "mud.toml").read_text(encoding="utf-8").strip(),
         "shelves": shelves(by_name),
         "projects": built_projects(),
-        "licence": licence,
+        "licence": licence(),
+        "release": release(),
+        "install": install_commands(),
     }
 
 

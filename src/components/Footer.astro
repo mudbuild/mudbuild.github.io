@@ -33,7 +33,8 @@ const groups = [
 		links: [
 			['mudskipper', site.tool.url],
 			['This site', site.url],
-			...(licence ? [['Licence', repository(licence)]] : []),
+			['Releases', `${site.tool.url}/releases`],
+			['MIT licence', repository(licence)],
 		],
 	},
 ];
@@ -51,7 +52,7 @@ const when = new Date(built).toLocaleString('en-GB', { dateStyle: 'long', timeSt
 <div class="site-foot">
 	<div class="foot-name">
 		<p class="wordmark"><Mark size={28} /> mudskipper</p>
-		<p>A build and package tool for C and C++, on {new Intl.ListFormat('en-GB').format(systems)}.{!licence && ' No licence has been chosen yet.'}</p>
+		<p>A build and package tool for C and C++, on {new Intl.ListFormat('en-GB').format(systems)}. Free to use and change, under the MIT licence.</p>
 	</div>
 	{
 		groups.map(({ title, links }) => (

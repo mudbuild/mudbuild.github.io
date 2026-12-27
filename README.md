@@ -84,4 +84,4 @@ The pages speak to a C or C++ developer who has never heard of this project, and
 
 A build that can take no library from the machine is *hermetic* in the words readers search for, and `isolated` in what `mud` prints. The landing page says the first, and explains the second where it shows it.
 
-The checks refuse a few words of our own testing, a number typed into the landing page, output or a file on it that the documents do not have, and a landing page that no longer says what `mud` does not do.
+The checks refuse a few words of our own testing, a number typed into the landing page, output or a file on it that the documents do not have, a landing page that no longer says what `mud` does not do, an install command that is not the one of the tool's `README.md`, and any page that says there is no release or no licence. The version, the install commands and the licence are read from the tool's `CHANGELOG.md`, `README.md` and `LICENSE` by `data/build_data.py`.

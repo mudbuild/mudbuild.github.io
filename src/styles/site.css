@@ -720,8 +720,118 @@ html:has(.home) .page {
 	text-underline-offset: 0.3em;
 }
 .hero .basis {
-	margin-top: var(--space-5);
+	max-width: none;
+	margin-top: var(--space-3);
 	color: var(--sl-color-gray-2);
+}
+.landing .hero .basis a {
+	color: inherit;
+}
+
+/* The command that installs mud: a switch, the line, and a button that copies it. */
+.install-mud {
+	--terminal: #0b1614;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-4);
+	padding: var(--space-2);
+	border-radius: var(--radius-xl);
+	background: var(--terminal);
+	color: var(--terminal-text);
+}
+.deep .install-mud {
+	--terminal: #0a211d;
+}
+.install-mud fieldset {
+	display: flex;
+	gap: 0.125rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.install-mud label {
+	position: relative;
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-m);
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+	cursor: pointer;
+}
+.install-mud label:hover {
+	color: var(--terminal-typed);
+}
+.install-mud label:has(:checked) {
+	background: var(--terminal-raised);
+	color: var(--terminal-typed);
+}
+.install-mud label:has(:focus-visible) {
+	outline: 2px solid var(--terminal-accent);
+	outline-offset: 2px;
+}
+.install-mud input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+.install-line {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: var(--space-3);
+	min-width: 0;
+}
+.landing .install-line code:not(pre code) {
+	flex: 1;
+	min-width: 0;
+	padding: 0;
+	background: none !important;
+	color: var(--terminal-typed);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.6;
+}
+.install-line code span {
+	color: var(--terminal-accent);
+	user-select: none;
+}
+.install-line .copy-text {
+	background: var(--clay);
+	color: var(--ink);
+	font-weight: 650;
+}
+.install-line .copy-text:hover {
+	background: var(--clay-pale);
+	color: var(--ink);
+}
+@media screen {
+	.install-mud:has([value='unix']:checked) [data-system='windows'],
+	.install-mud:has([value='windows']:checked) [data-system='unix'] {
+		display: none;
+	}
+}
+@media (max-width: 50rem) {
+	.install-mud {
+		padding: var(--space-3);
+	}
+	.install-mud fieldset,
+	.install-line {
+		flex: 1 0 100%;
+	}
+	.install-line {
+		padding-inline: var(--space-3);
+	}
+}
+@media print {
+	.install-mud fieldset {
+		display: none;
+	}
+	.install-line {
+		flex: 1 0 100%;
+	}
 }
 .by-hand {
 	padding: var(--space-4) var(--space-5) 2.25rem;
@@ -1175,11 +1285,13 @@ html:has(.home) .page {
 	color: var(--sl-color-white);
 	font-weight: 650;
 }
-.start {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: var(--space-5) var(--space-6);
-	align-items: center;
+.start > p:not(.actions) {
+	max-width: 42rem;
+	font-size: 1.1875rem;
+	line-height: 1.5;
+}
+.start .install-mud {
+	margin-top: var(--space-5);
 }
 :is(.start, .expect-section) h2 + p {
 	margin-top: var(--space-4);
@@ -1194,9 +1306,19 @@ html:has(.home) .page {
 @media (min-width: 62rem) {
 	.hero {
 		grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
-		gap: var(--space-7);
+		grid-template-areas: 'say compare' 'way way';
+		gap: 1.75rem var(--space-7);
 		align-items: center;
-		padding-block: 3.25rem 4.5rem;
+		padding-block: 2.25rem 3.25rem;
+	}
+	.hero-say {
+		grid-area: say;
+	}
+	.compare {
+		grid-area: compare;
+	}
+	.install-way {
+		grid-area: way;
 	}
 	.bank ul,
 	.sides {
@@ -1245,16 +1367,11 @@ html:has(.home) .page {
 	}
 	.verdict,
 	.missing,
-	.expect-section,
-	.start {
+	.expect-section {
 		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	}
 }
 @media (max-width: 40rem) {
-	/* The first line is long here: the copy button goes above it. */
-	.start .session pre {
-		padding-top: var(--space-6);
-	}
 	/* Side by side there is no room: the two places go below what is typed. */
 	.moving :is(tr, tbody th, td) {
 		display: block;
