@@ -49,6 +49,11 @@ LARGE_BUILD_GIB = 5
 
 
 
+def built_by_cmake(entry: dict[str, Any]) -> bool:
+    """Whether the library's own CMake build is what `mud` runs on every system: only such a library can be a shared one."""
+    return all(settings.get("build", "cmake") == "cmake" for settings in (entry, *(entry.get(system, {}) for system in SYSTEMS)))
+
+
 def copyleft(licence: str) -> bool:
     """Whether every licence one can choose without paying asks something of the whole program."""
     choices = [c for c in licence.split(" OR ") if "commercial" not in c.lower()]
@@ -379,7 +384,8 @@ class Registry:
         if archived:
             said.append("**No longer maintained.** Its repository is archived: it gets no fixes.")
         if copyleft(licence) and "warnings" not in self.notes.get(lib["name"], {}):
-            said.append(f"**{licence} and static linking.** `mud` links every library into your program. Read what this licence asks of a program that contains the library before you distribute one.")
+            instead = f", unless you [ask for a shared one]({WHOLE}docs/dependencies/#use-a-shared-library) and it has a shared build" if built_by_cmake(lib["entry"]) else ""
+            said.append(f"**{licence} and static linking.** `mud` links this library into your program{instead}. Read what this licence asks of a program that contains the library before you distribute one.")
         slow = [r for r in platforms if r.get("seconds", 0) >= LONG_BUILD_SECONDS or r.get("diskGib", 0) >= LARGE_BUILD_GIB]
         if slow:
             each = "; ".join(
@@ -458,6 +464,7 @@ class Registry:
             "defaults": {
                 "build": in_our_words(lib_site.build_sentence(entry)),
                 "kind": "commands" if lib["build"] in BUILD_SYSTEMS else lib["build"],  # with a build system of its own
+                "byCMake": built_by_cmake(entry),
                 "headerOnly": lib["build"] == "sources" and not entry["sources"].get("files"),
                 "trimmed": lib["build"] == "cmake" and entry.get("trim") is not False,
                 "options": self.options(lib),

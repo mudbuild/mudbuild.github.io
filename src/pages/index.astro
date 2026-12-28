@@ -68,6 +68,13 @@ const forgotten = {
 error: building \`p1\` failed
   help: \`fmt/format.h\` belongs to \`fmt\`: mud add fmt`,
 };
+const elsewhere = {
+	text: `$ mud build --toolchain cmake/arm64.cmake
+    Finished dev for Linux arm64 in 4.82s, isolated`,
+};
+const shared = `[dependencies.fmt]
+version = "12.2.1"
+options = { BUILD_SHARED_LIBS = true }`;
 const viewer = `find_package(ZLIB REQUIRED)
 
 add_executable(viewer main.cpp)
@@ -80,7 +87,7 @@ const moves = [
 ];
 const misfit = {
 	text: `error: configuring \`app\` failed
-  help: \`libusb\` cannot come from mud, which builds static libraries, while this project needs it as a shared one: \`mud remove libusb\` undoes the add`,
+  help: this project needs \`zlib\` as a shared library: set \`options = { BUILD_SHARED_LIBS = true }\` on it in mud.toml, or \`mud remove zlib\` undoes the add`,
 };
 const sides = [
 	{
@@ -211,6 +218,24 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
 					<p>This is all of the build file for a program that uses three libraries. You do not write a <code>CMakeLists.txt</code>.</p>
 					<Code code={facts.project} lang="toml" frame="code" title="mud.toml" />
 				</div>
+				<div>
+					<h3>Build for another system</h3>
+					<p>
+						Name a CMake toolchain file, and the same project is built for Android, for WebAssembly, for Linux on ARM or, from another Windows PC, for Windows on
+						ARM. Its libraries are built for that system too. <code>mud</code> refuses those with a build system of their own, such as OpenSSL.
+					</p>
+					<Session text={elsewhere.text} />
+					<p class="onward"><a href={to('docs/cross-platform/#build-for-another-system')}>How to build for another system</a></p>
+				</div>
+				<div>
+					<h3>Make a library shared when you need it so</h3>
+					<p>
+						Libraries are static unless you ask. A program that loads a library while it runs needs a shared one, and some licences ask for it. This works for
+						libraries that build with CMake and have a shared build.
+					</p>
+					<Code code={shared} lang="toml" frame="code" title="mud.toml" />
+					<p class="onward"><a href={to('docs/dependencies/#use-a-shared-library')}>How to use a shared library</a></p>
+				</div>
 			</div>
 		</section>
 
@@ -267,7 +292,7 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
 				</div>
 				<div>
 					<h3>If a library does not fit, you can step back</h3>
-					<p>The build stops, says why, and names the command that undoes the move. This project needs libusb as a shared library:</p>
+					<p>The build stops, says why, and names the command that undoes the move. Here it also names the setting that makes zlib fit:</p>
 					<Session text={misfit.text} />
 				</div>
 				<div>
@@ -373,7 +398,7 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
 						}
 					</dl>
 					<p class="basis">
-						Median of the {sizes.count} libraries that all three package. Recipes for the other two also cover shared libraries and more platforms.{' '}
+						Median of the {sizes.count} libraries that all three package. Recipes for the other two also cover more platforms and are used to make prebuilt binaries.{' '}
 						<a href={to('recipe-sizes/')}>The full comparison</a>
 					</p>
 				</figure>
@@ -401,12 +426,12 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
 				<div>
 					<h3>Why not vcpkg or Conan?</h3>
 					<p>
-						They are mature and have many more libraries. They also do things <code>mud</code> does not: shared libraries, building for another system,
-						and sharing finished binaries. If you need one of those today, use them.
+						They are mature and have many more libraries. They can also share finished binaries between machines, which <code>mud</code> does not do. If you need
+						that today, use them.
 					</p>
 					<p>
-						With <code>mud</code> there is less to set up: no toolchain file to pass to CMake, no install step to run first. You can try it on one library while
-						the others stay where they are.
+						With <code>mud</code> there is less to set up. To build for your own machine, you pass no toolchain file to CMake and run no install step first. You can
+						try it on one library while the others stay where they are.
 					</p>
 				</div>
 				<div>
@@ -426,8 +451,12 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
 				<div>
 					<h3>How do I uninstall it?</h3>
 					<p>
-						The install script prints the one line that does it. It deletes the program and the folder in which <code>mud</code> keeps the libraries it has built.
-						The script changed nothing else on your machine.
+						The install script prints the one line that does it. That line deletes the program and the folder in which <code>mud</code> keeps the libraries it has
+						built. The script changed nothing else on your machine.
+					</p>
+					<p>
+						If you used Homebrew or Scoop, <code>brew uninstall mud</code> or <code>scoop uninstall mud</code> removes the program. The folder stays until you
+						delete it: with <code>chmod -R u+w ~/.mud &amp;&amp; rm -rf ~/.mud</code> on Linux and macOS, and by deleting <code>%LOCALAPPDATA%\mud</code> on Windows.
 					</p>
 				</div>
 			</div>
@@ -450,22 +479,22 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
 				<div>
 					<dt>Installing</dt>
 					<dd>
-						The script checks the program’s SHA-256 and puts it into <code>~/.local/bin</code>. The programs are not signed: if you download one with a browser
-						instead, macOS holds it back and Windows may warn you.
+						The script checks the program’s SHA-256 and puts it into <code>~/.local/bin</code>. Homebrew and Scoop install the same program, and check it too. The
+						programs are not signed: if you download one with a browser instead, macOS holds it back and Windows may warn you.
 					</dd>
 				</div>
 				<div>
 					<dt>First build</dt>
 					<dd>
-						<code>mud</code> first downloads a CMake and a Ninja of its own. A library then takes as long as compiling it. On GitHub’s Linux machines that is {time(builds.fmt.seconds)} for fmt,{' '}
+						<code>mud</code> first downloads a CMake and a Ninja of its own, except on Alpine and NixOS, where it uses the system’s. A library then takes as long as compiling it. On GitHub’s Linux machines that is {time(builds.fmt.seconds)} for fmt,{' '}
 						{time(builds.protobuf.seconds)} for protobuf and {time(builds.qt.seconds)} for Qt. Later builds reuse the result.
 					</dd>
 				</div>
 				<div>
 					<dt>Libraries</dt>
 					<dd>
-						They are built as static libraries only. A library that can only be shared cannot be added. A debugger does not step into them unless you
-						set <code>debug-dependencies = true</code> under <code>[build]</code> in <code>mud.toml</code>.
+						They are static libraries unless you ask for a <a href={to('docs/dependencies/#use-a-shared-library')}>shared one</a>. Those that <code>mud</code> does
+						not build with CMake, such as OpenSSL, can only be static. A debugger does not step into libraries unless you set <code>debug-dependencies = true</code> under <code>[build]</code> in <code>mud.toml</code>.
 					</dd>
 				</div>
 				<div>
@@ -478,8 +507,9 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, '<code>$1</code>');
 				<div>
 					<dt>Systems</dt>
 					<dd>
-						{systems}, but not Windows on ARM. Existing CMake projects have been tried least on macOS. You cannot build for another system than the one you are
-						on.
+						<code>mud</code> runs on {systems}, but not on Windows on ARM. Existing CMake projects have been tried least on macOS. To{' '}
+						<a href={to('docs/cross-platform/#build-for-another-system')}>build for another system</a> you need a CMake toolchain file, and libraries with a build
+						system of their own, such as OpenSSL, are refused.
 					</dd>
 				</div>
 				<div>
