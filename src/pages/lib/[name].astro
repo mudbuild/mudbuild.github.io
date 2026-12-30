@@ -200,6 +200,9 @@ const contents = [
 					<li>
 						<Fragment set:html={html[defaults.build]} />
 						{!defaults.headerOnly && ' The result is a static library.'}
+						{defaults.byCMake && (
+							<> If the library has a shared build, you can <a href={to('docs/dependencies/#use-a-shared-library')}>ask for a shared one</a>.</>
+						)}
 					</li>
 					{
 						defaults.trimmed && (

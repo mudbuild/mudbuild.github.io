@@ -98,13 +98,15 @@ const apart = Object.entries(data.apart) as [string, string][];
 			<h2 id="leaves-out">Why they differ</h2>
 			<ul>
 				<li>
-					<strong>They do not do the same work.</strong> Recipes for vcpkg and Conan Center also build shared libraries, serve more platforms and
-					compilers, offer parts of a library as features or options, and are used to make prebuilt binaries. A recipe for mud builds one static
-					library, on up to three systems.
+					<strong>They do not do the same work.</strong> Recipes for vcpkg and Conan Center also serve more platforms and compilers, offer parts of a
+					library as features or options, and are used to make prebuilt binaries. A recipe for <code>mud</code> is written for a static library, on up to three
+					systems.
 				</li>
 				<li>
 					<strong><code>mud</code> does some of the work itself.</strong> What it does for every library, such as switching off its tests, is in no
-					recipe, so it is not counted here.
+					recipe, so it is not counted here. The same goes for <a href={to('docs/dependencies/#use-a-shared-library')}>a shared library</a> and for{' '}
+					<a href={to('docs/cross-platform/#build-for-another-system')}>another system</a>, which <code>mud</code> can build from the same recipe for many
+					libraries that build with CMake.
 				</li>
 				<li>
 					<strong>All of the recipe is counted, and only that.</strong> The description, the licence and the like are in each of the three. Patches, build files that come with it, test programs, usage notes and lists of versions are not,

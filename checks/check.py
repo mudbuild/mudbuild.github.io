@@ -237,6 +237,7 @@ def check_landing() -> list[str]:
         REPO_ROOT / "README.md", REPO_ROOT / "docs" / "index.md", REPO_ROOT / "examples" / "existing-cmake" / "README.md",
         REPO_ROOT / "docs" / "examples.md", REPO_ROOT / "docs" / "getting-started.md", REPO_ROOT / "docs" / "dependencies.md",
         REPO_ROOT / "docs" / "adopting.md", REPO_ROOT / "docs" / "troubleshooting.md",
+        REPO_ROOT / "docs" / "cross-platform.md",
     ]
     texts = [[line.removeprefix("$ ") for line in d.read_text(encoding="utf-8").splitlines()] for d in documents]
 
@@ -250,13 +251,18 @@ def check_landing() -> list[str]:
     said = [s for s in sessions if s.startswith("error: ")]
     sessions = [s for s in sessions if s not in said]
     for text in said:
-        if text.partition("  help: ")[2] not in specified:
+        # The specification says it of libusb, the page of the library that it moves.
+        help_line = re.sub(r"`(mud remove )?zlib`", r"`\1libusb`", text.partition("  help: ")[2])
+        if help_line not in specified:
             errors.append(f"docs/contracts/wrapped.md does not have the landing page's `{text}`")
     for each in sessions:
         if not any(inside(each, lines) for lines in texts):
             errors.append(f"the landing page's `{each.splitlines()[0]}` and what follows it are not in the documents")
-    if (len(sessions), len(said)) != (6, 1):
-        errors.append(f"the landing page has {len(sessions)} sessions and {len(said)} errors, not six (the first, the four parts of the walk, the missing header) and one")
+    if (len(sessions), len(said)) != (7, 1):
+        errors.append(f"the landing page has {len(sessions)} sessions and {len(said)} errors, not seven (the first, the four parts of the walk, the missing header, another system) and one")
+    shared = re.search(r"const shared = `([^`]*)`", source).group(1).splitlines()[1:]
+    if f"fmt = {{ {', '.join(shared)} }}" not in documents[5].read_text(encoding="utf-8"):
+        errors.append("docs/dependencies.md does not have the shared library of the landing page")
     viewer = re.search(r"const viewer = `([^`]*)`", source)
     if viewer.group(1) not in (REPO_ROOT / "docs" / "adopting.md").read_text(encoding="utf-8"):
         errors.append("docs/adopting.md does not have the CMakeLists.txt of the landing page")
@@ -273,7 +279,7 @@ def check_landing() -> list[str]:
             errors.append(f"the landing page has a number typed in its text: `{' '.join(text.split())}`")
     text = " ".join(" ".join(Page(DIST / "index.html").words).split())
     # What somebody who knows nothing has to find, in the words they would look for.
-    for needed in ("is a build and package tool for C and C++", "a preview", "does not replace CMake", "hermetic", "static libraries only", "it does not yet build every one"):
+    for needed in ("is a build and package tool for C and C++", "a preview", "does not replace CMake", "hermetic", "static libraries unless you ask", "it does not yet build every one"):
         if needed not in text:
             errors.append(f"the landing page does not say `{needed}`")
     return errors
@@ -302,6 +308,7 @@ def check_release(pages: dict[Path, Page]) -> list[str]:
         if page.name.startswith("docs/"):
             continue
         codes = [" ".join(code.split()).removeprefix("PS> ").removeprefix("$ ") for code in page.code]
+        codes = [code for code in codes if " uninstall " not in code]
         shown = [code for code in codes if "/install." in code or code.startswith(("brew ", "scoop ")) and "mud" in code]
         if page.name == "index.html" and set(shown) != wanted:
             errors.append(f"index.html: installs mud with {sorted(set(shown))}, the tool's README.md with {sorted(wanted)}")
