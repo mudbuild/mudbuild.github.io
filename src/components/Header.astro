@@ -1,21 +1,18 @@
 ---
+/** The head of every page: the name, the places of the site, and the search that public/search.js runs. */
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import { to } from '../links';
 import site from '../../site.json';
 import Mark from './Mark.astro';
-import SiteSearch from './SiteSearch.astro';
 
 const here = Astro.url.pathname;
 const places = [
 	{ label: 'Get started', href: to('docs/getting-started/'), wide: true },
-	{ label: 'CMake projects', href: to('docs/adopting/'), wide: true },
 	{ label: 'Libraries', href: to('lib/') },
 	{ label: 'Docs', href: to('docs/') },
 ];
-// The one place that names this page most closely.
-const current = places
-	.filter((place) => here.startsWith(place.href))
-	.toSorted((a, b) => b.href.length - a.href.length)[0];
+// Getting started is also under docs/: the first place that fits is the closest.
+const current = places.find((place) => here.startsWith(place.href));
 ---
 
 <div class="site-header">
@@ -30,8 +27,42 @@ const current = places
 		}
 	</nav>
 	<div class="site-tools">
-		<SiteSearch />
+		<button type="button" class="search-open" data-search-open aria-haspopup="dialog">
+			<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+				><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 4 4"></path></svg
+			>
+			<span>Search</span>
+			<kbd>/</kbd>
+		</button>
 		<a class="wide" href={site.tool.url}>GitHub</a>
 		<div class="wide"><ThemeSelect /></div>
 	</div>
 </div>
+
+<dialog class="search" data-search aria-label="Search">
+	<form method="dialog">
+		<input
+			type="search"
+			role="combobox"
+			aria-expanded="true"
+			aria-controls="search-results"
+			aria-autocomplete="list"
+			aria-label="Search libraries and documentation"
+			placeholder="Library, header or a question"
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
+		/>
+		<button type="submit">Close</button>
+	</form>
+	<div id="search-results" role="listbox" aria-label="Results">
+		<p class="search-hint">
+			Searches the documents, and finds a library by its name or by what you would write to use it: <code>openssl/ssl.h</code>, <code>ZLIB</code> or <code
+				>fmt::fmt</code
+			>.
+		</p>
+	</div>
+	<p class="search-status" role="status"></p>
+</dialog>
+<noscript><style is:inline>.search-open, starlight-theme-select { display: none !important; }</style></noscript>
+<script is:inline defer src={to('search.js')}></script>

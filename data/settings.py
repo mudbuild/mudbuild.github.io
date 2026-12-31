@@ -1,10 +1,11 @@
 """The settings of site.json, and the two checkouts the site is made from.
 
-  tool   mudskipper: the documents, and the code that reads an entry, a measurement and a `mud` command
+  tool   mudskipper: the documents, and the code that reads an entry, a build result and a `mud` command
   index  the mud index: the libraries, with their versions, notes and example programs (libraries/),
-         what its builds measured (measured/), and its own reader (tools/library.py)
+         the results of their builds (measured/), and its own reader (tools/library.py)
 
 MUDSKIPPER and INDEX replace the two paths for one build, SITE_BASE the path the site is served under.
+Importing this module makes the Python modules of both checkouts importable.
 """
 
 from __future__ import annotations
@@ -27,6 +28,15 @@ ORIGIN = _file["origin"]
 WHOLE = ORIGIN + BASE
 
 
+def require(checkout: Path, url: str, variable: str, *needed: str) -> None:
+    missing = [name for name in needed if not (checkout / name).exists()]
+    if missing:
+        raise SystemExit(
+            f"error: {checkout} is not a checkout of {url}: it has no {', '.join(missing)}\n"
+            f"  help: clone it, and set {variable} to the folder"
+        )
+
+
 def one_tree() -> Path:
     """The two checkouts laid out as the tool's own generator (site/*.py) expects one, which has a
     copy of the index in index/. Its modules are copied, because each takes the folder above
@@ -43,7 +53,6 @@ def one_tree() -> Path:
     return tree
 
 
-for what, where in {"mudskipper": TOOL / "docs", "the mud index": INDEX / "libraries", "what its builds measured": INDEX / "measured" / "results.json"}.items():
-    if not where.exists():
-        raise SystemExit(f"error: {where} is not there, where {what} should be: see site.json, MUDSKIPPER and INDEX")
+require(TOOL, TOOL_URL, "MUDSKIPPER", "docs", "site/build.py", "site/libraries.py", "site/status.py", "README.md", "CHANGELOG.md", "LICENSE")
+require(INDEX, INDEX_URL, "INDEX", "libraries", "measured/results.json", "tools/library.py")
 sys.path[:0] = [str(one_tree() / "site"), str(INDEX / "tools")]

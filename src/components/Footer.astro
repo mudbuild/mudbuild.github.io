@@ -1,74 +1,28 @@
 ---
-/** The foot of every page: the links of a document, then what the site has and what it is made from. */
+/** The foot of every page: the links of a document, then those of the site. */
 import { readFileSync } from 'node:fs';
 import Default from '@astrojs/starlight/components/Footer.astro';
 import site from '../../site.json';
-import { repository, to } from '../links';
+import { to } from '../links';
 import Mark from './Mark.astro';
 
-const { built, ...sources } = JSON.parse(readFileSync('.data/build.json', 'utf8'));
-const { licence, systems } = JSON.parse(readFileSync('.data/landing.json', 'utf8'));
-const groups = [
-	{
-		title: 'Documents',
-		links: [
-			['Getting started', to('docs/getting-started/')],
-			['Existing CMake projects', to('docs/adopting/')],
-			['Open-source projects it builds', to('projects/')],
-			['What it does not do', to('docs/limits/')],
-			['Commands', to('docs/commands/')],
-			['How it works', to('docs/how-it-works/')],
-		],
-	},
-	{
-		title: 'Libraries',
-		links: [
-			['All libraries', to('lib/')],
-			['Add one to the index', to('docs/contributing-to-index/')],
-			['Recipe sizes compared', to('recipe-sizes/')],
-		],
-	},
-	{
-		title: 'Source',
-		links: [
-			['mudskipper', site.tool.url],
-			['This site', site.url],
-			['Releases', `${site.tool.url}/releases`],
-			['MIT licence', repository(licence)],
-		],
-	},
+const { licence } = JSON.parse(readFileSync('.data/facts.json', 'utf8'));
+const links = [
+	['Getting started', to('docs/getting-started/')],
+	['Documents', to('docs/')],
+	['Libraries', to('lib/')],
+	['Limits', to('docs/limits/')],
+	['Source', site.tool.url],
+	['Releases', `${site.tool.url}/releases`],
+	['Report a problem', `${site.tool.url}/issues`],
+	[`${licence.name} licence`, licence.url],
 ];
-const commits = [
-	['mudskipper', sources.tool],
-	['its library index', sources.index],
-	['this site', sources.site],
-]
-	.map(([name, { repository, commit }]) => `${name} at <a href="${repository}/commit/${commit}">${commit.slice(0, 8)}</a>`)
-	.join(', ');
-const when = new Date(built).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' });
 ---
 
 <Default />
 <div class="site-foot">
-	<div class="foot-name">
-		<p class="wordmark"><Mark size={28} /> mudskipper</p>
-		<p>A build and package tool for C and C++, on {new Intl.ListFormat('en-GB').format(systems)}. Free to use and change, under the MIT licence.</p>
-	</div>
-	{
-		groups.map(({ title, links }) => (
-			<nav aria-label={title}>
-				<p>{title}</p>
-				<ul>
-					{links.map(([name, href]) => (
-						<li>
-							<a href={href}>{name}</a>
-						</li>
-					))}
-				</ul>
-			</nav>
-		))
-	}
-	<p class="made">
-		This page was built on <time datetime={built}>{when} UTC</time> from <Fragment set:html={commits} />
-	</p>
+	<p class="wordmark"><Mark size={24} /> mudskipper</p>
+	<nav aria-label="Foot of the page">
+		{links.map(([name, href]) => <a href={href}>{name}</a>)}
+	</nav>
 </div>

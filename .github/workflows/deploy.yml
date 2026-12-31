@@ -1,7 +1,7 @@
 name: Site
 
 # The site is made from this repository, from mudskipper (the documents) and from the mud index (the
-# recipes, their notes and measurements). A push to either of those can start this workflow by sending
+# libraries). A push to either of those can start this workflow by sending
 # `sources-changed` here. Once an hour it looks for itself, and stops there when nothing is new.
 on:
   push:
@@ -87,7 +87,7 @@ jobs:
       - name: Install packages
         run: npm ci
 
-      - name: Note the time, for the foot of the pages and build.json
+      - name: Note the time, for build.json
         run: echo "SOURCE_DATE_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: Build
