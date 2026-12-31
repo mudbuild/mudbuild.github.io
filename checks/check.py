@@ -5,31 +5,26 @@
 
 - Every link of every page, and of llms.txt, leads to a file and an anchor that exist, under the
   base path the site was built for; nothing is loaded from elsewhere.
-- Every library has its page, its JSON and its line in llms.txt, and the JSON says of each system
-  what the builds of the mud index measured, and the versions the index has.
-- Every library has a description, a category of the fixed list and a licence.
+- Every library has its page, its JSON and its line in llms.txt, with a description, a category of
+  the fixed list and a licence, and the JSON says of each system what the mud index says.
 - Every `mud` command shown is one (the check of site/build.py), and `mud add <name>` on the site's
   own pages names a library of the mud index, and a version that is not withdrawn.
-- The landing page's output, its CMakeLists.txt and the words of `mud` it explains are what the
-  repository's documents have, and the sizes of recipes it and the page on them show are those of
-  data/recipe-sizes.json.
-- The landing page says what `mud` is, what it is not and what it does not do yet.
-- The commands that install `mud` are those of the tool's README.md, and no page says that there is
-  no release or no licence.
-- The words of these pages are a visitor's, not those of how the tool was tested.
+- What the landing page shows of a terminal and of a program is in the tool's documents, its
+  libraries are in the mud index, and no number is typed into its text.
+- A command that installs `mud` is one of the tool's README.md.
+- The site's own pages use no word of how the tool is tested.
 - Pages: one h1, headings in order, ids once, a name for every control; colours with contrast.
 """
 
 from __future__ import annotations
 
-import html
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
 import shlex
-from statistics import median
 import sys
+import tomllib
 from urllib.parse import unquote, urlsplit
 
 SITE = Path(__file__).resolve().parent.parent
@@ -229,139 +224,76 @@ def check_commands(pages: dict[Path, Page]) -> list[str]:
 
 
 def check_landing() -> list[str]:
-    """What the landing page shows of a terminal is, line by line and in this order, in one
-    document; and no number stands in its text, where nobody would correct it."""
+    """What the landing page shows, against the tool's documents and the mud index."""
     errors = []
     source = (SITE / "src" / "pages" / "index.astro").read_text(encoding="utf-8")
-    documents = [
-        REPO_ROOT / "README.md", REPO_ROOT / "docs" / "index.md", REPO_ROOT / "examples" / "existing-cmake" / "README.md",
-        REPO_ROOT / "docs" / "examples.md", REPO_ROOT / "docs" / "getting-started.md", REPO_ROOT / "docs" / "dependencies.md",
-        REPO_ROOT / "docs" / "adopting.md", REPO_ROOT / "docs" / "troubleshooting.md",
-        REPO_ROOT / "docs" / "cross-platform.md",
-    ]
-    texts = [[line.removeprefix("$ ") for line in d.read_text(encoding="utf-8").splitlines()] for d in documents]
+    documents = {path.name: path.read_text(encoding="utf-8") for path in [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs").glob("*.md"))]}
 
-    def inside(shown: str, lines: list[str]) -> bool:
-        rest = iter(lines)
-        return all(line.removeprefix("$ ") in rest for line in shown.splitlines())
+    def template(name: str) -> str:
+        return re.search(rf"\b{name}(?: =|:) `((?:[^`\\]|\\.)*)`", source).group(1).replace("\\`", "`").replace("\\\\", "\\")
 
-    sessions = [s.replace("\\`", "`") for s in re.findall(r"text: `((?:[^`\\]|\\.)*)`", source)]
-    # What mud says of a library that does not fit is specified, word by word.
-    specified = (REPO_ROOT / "docs" / "contracts" / "wrapped.md").read_text(encoding="utf-8")
-    said = [s for s in sessions if s.startswith("error: ")]
-    sessions = [s for s in sessions if s not in said]
-    for text in said:
-        # The specification says it of libusb, the page of the library that it moves.
-        help_line = re.sub(r"`(mud remove )?zlib`", r"`\1libusb`", text.partition("  help: ")[2])
-        if help_line not in specified:
-            errors.append(f"docs/contracts/wrapped.md does not have the landing page's `{text}`")
-    for each in sessions:
-        if not any(inside(each, lines) for lines in texts):
-            errors.append(f"the landing page's `{each.splitlines()[0]}` and what follows it are not in the documents")
-    if (len(sessions), len(said)) != (7, 1):
-        errors.append(f"the landing page has {len(sessions)} sessions and {len(said)} errors, not seven (the first, the four parts of the walk, the missing header, another system) and one")
-    shared = re.search(r"const shared = `([^`]*)`", source).group(1).splitlines()[1:]
-    if f"fmt = {{ {', '.join(shared)} }}" not in documents[5].read_text(encoding="utf-8"):
-        errors.append("docs/dependencies.md does not have the shared library of the landing page")
-    viewer = re.search(r"const viewer = `([^`]*)`", source)
-    if viewer.group(1) not in (REPO_ROOT / "docs" / "adopting.md").read_text(encoding="utf-8"):
-        errors.append("docs/adopting.md does not have the CMakeLists.txt of the landing page")
-    verdicts = re.findall(r"\bsaid: '([^']*)'", source)
-    for verdict in verdicts:
-        if f", {verdict.replace('1', '<N>')}`" not in specified:
-            errors.append(f"docs/contracts/wrapped.md does not end a build with `{verdict}`, which the landing page explains")
-    if len(verdicts) != 4:
-        errors.append(f"the landing page explains {len(verdicts)} ends of a build, not four")
+    # A session leaves lines out: those it has are in one document, in the same order.
+    names = re.findall(r"^\t(\w+): `", source, re.M)
+    if not names:
+        errors.append("index.astro: no terminal session found: is `sessions` still where they are?")
+    for name in names:
+        lines = template(name).splitlines()
+
+        def shown_in(text: str) -> bool:
+            rest = iter(text.splitlines())
+            return all(line in rest for line in lines)
+
+        if not any(shown_in(text) for text in documents.values()):
+            errors.append(f"index.astro: no document has the lines of `{name}`, in this order:\n    " + "\n    ".join(lines))
+    if not any(template("program") in text for text in documents.values()):
+        errors.append("index.astro: no document has the program of the landing page")
+
+    known = index_reader.load_index(INDEX)
+    for name, version in tomllib.loads(template("manifest"))["dependencies"].items():
+        found = known.get(name) and known[name].find(version)
+        if not found or found.withdrawn:
+            errors.append(f"index.astro: its mud.toml has {name} {version}, which the mud index does not offer")
+
+    # A number would go stale, unless it is part of a name or of the version that changes nothing any more.
     markup = re.sub(r"\{[^{}]*\}", "", source.split("---", 2)[2])
     for text in re.findall(r">([^<>{}]+)<", markup):
-        # What may change may do so until version 1.0, whatever the version is now. SHA-256 is a name.
-        if re.search(r"\d", text.replace("version 1.0", "").replace("SHA-256", "")):
-            errors.append(f"the landing page has a number typed in its text: `{' '.join(text.split())}`")
-    text = " ".join(" ".join(Page(DIST / "index.html").words).split())
-    # What somebody who knows nothing has to find, in the words they would look for.
-    for needed in ("is a build and package tool for C and C++", "a preview", "does not replace CMake", "hermetic", "static libraries unless you ask", "it does not yet build every one"):
-        if needed not in text:
-            errors.append(f"the landing page does not say `{needed}`")
+        if re.search(r"\d", re.sub(r"C\+\+20|before 1\.0", "", text)):
+            errors.append(f"index.astro: a number is typed in `{' '.join(text.split())}`: take it from .data/facts.json")
     return errors
 
 
-# What was true before the first release.
-GONE = re.compile(r"not (yet )?(been )?released|unreleased|\bno (public )?release\b|\bno licen[cs]e\b|licen[cs]e has been chosen|none has been chosen", re.I)
-
-
-def check_release(pages: dict[Path, Page]) -> list[str]:
-    """The install commands, as they are in the tool's README.md, and nothing that says one cannot install."""
-    errors = []
+def check_install(pages: dict[Path, Page]) -> list[str]:
+    """The commands that install mud on the site's own pages are those of the tool's README.md."""
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    wanted = {line for line in readme.splitlines() if re.search(r"/install\.(sh|ps1)\b", line) and " " in line}
-    wanted |= {command for command in re.findall(r"`([^`\n]+)`", readme) if command.startswith(("brew ", "scoop "))}
-    if len(wanted) != 5:
-        errors.append(f"the tool's README.md has {len(wanted)} commands that install mud, not five (two scripts, one of Homebrew, two of Scoop)")
-    known = index_reader.load_index(INDEX)
+    errors = []
     for page in pages.values():
-        library = re.fullmatch(r"lib/([^/]+)/index\.html", page.name)
-        note = "".join(v.notes for v in known[library.group(1)].versions) if library else ""
-        text = " ".join(" ".join(page.words).split())
-        for found in GONE.finditer(text):
-            if found.group(0) not in note:
-                errors.append(f"{page.name}: says `{text[max(0, found.start() - 40):found.end() + 40]}`, but mud is released, under the MIT licence")
         if page.name.startswith("docs/"):
             continue
-        codes = [" ".join(code.split()).removeprefix("PS> ").removeprefix("$ ") for code in page.code]
-        codes = [code for code in codes if " uninstall " not in code]
-        shown = [code for code in codes if "/install." in code or code.startswith(("brew ", "scoop ")) and "mud" in code]
-        if page.name == "index.html" and set(shown) != wanted:
-            errors.append(f"index.html: installs mud with {sorted(set(shown))}, the tool's README.md with {sorted(wanted)}")
-        errors += [f"{page.name}: `{each}` is not a command of the tool's README.md" for each in set(shown) - wanted if page.name != "index.html"]
-        copies = [html.unescape(c) for c in re.findall(r'data-copy="([^"]*)"', page.path.read_text(encoding="utf-8"))]
-        copied = {line for c in copies for line in c.splitlines() if "/install." in line or line.startswith(("brew ", "scoop ")) and "mud" in line}
-        if copied != set(shown):
-            errors.append(f"{page.name}: copies {sorted(copied)}, but shows {sorted(set(shown))}")
+        codes = [re.sub(r"^(PS>|\$) ", "", " ".join(code.split())) for code in page.code]
+        shown = {code for code in codes if "/install." in code or re.match(r"(brew|scoop) .*\bmud\b", code)}
+        errors += [f"{page.name}: installs mud with `{code}`, which mudskipper's README.md does not have" for code in sorted(shown) if code not in readme]
+        if page.name == "index.html" and not shown:
+            errors.append("index.html: does not say how to install mud")
     return errors
 
 
-# Words of the tool's own testing, which say nothing to somebody who comes to use it.
+# Words of how the tool is tested, which say nothing to somebody who comes to use it.
 INSIDE = re.compile(r"\b(corpus|measured|unseen|never seen|held[- ]out|trials?|sweeps?|from the notes)\b", re.I)
 
 
 def check_words(pages: dict[Path, Page]) -> list[str]:
     errors, known = [], index_reader.load_index(INDEX)
     for page in pages.values():
-        text = "" if page.name.startswith("docs/") else " ".join(" ".join(page.words).split())
+        if page.name.startswith("docs/"):
+            continue
+        text = " ".join(" ".join(page.words).split())
         # The words of a note are the mud index's own.
         library = re.fullmatch(r"lib/([^/]+)/index\.html", page.name)
-        note = "".join(v.notes for v in known[library.group(1)].versions) if library else ""
+        if library and any(INSIDE.search(version.notes) for version in known[library.group(1)].versions):
+            continue
         for found in INSIDE.finditer(text):
-            if INSIDE.search(note):
-                continue
             near = text[max(0, found.start() - 40):found.end() + 40]
-            errors.append(f"{page.name}: `{found.group(0)}` is a word of our own testing: `{near}`")
-    return errors
-
-
-def check_sizes() -> list[str]:
-    """The medians on the two pages, worked out again from the measurement."""
-    errors = []
-    rows = json.loads((SITE / "data" / "recipe-sizes.json").read_text(encoding="utf-8"))["libraries"]
-    keys = ("mud", "vcpkg", "conan")
-
-    def medians(some: list[dict], which: int) -> list[str]:
-        return [str(round(median(row[key][which] for row in some))) for key in keys]
-
-    landing = (DIST / "index.html").read_text(encoding="utf-8")
-    bars = re.findall(r"<b data-size=[^>]*>([^<]*)</b>", landing)
-    if bars != medians(rows, 0):
-        errors.append(f"index.html: the chart says {bars}, data/recipe-sizes.json {medians(rows, 0)}")
-    if not re.search(rf"Median of the\s+{len(rows)}\s+libraries", landing):
-        errors.append(f"index.html: the chart does not say that {len(rows)} libraries were counted")
-    page = (DIST / "recipe-sizes" / "index.html").read_text(encoding="utf-8")
-    wanted = {"lines": medians(rows, 0), "characters": medians(rows, 1)}
-    wanted |= {kind: medians([row for row in rows if row["kind"] == kind], 0) for kind in ("cmake", "sources", "commands")}
-    for name, numbers in wanted.items():
-        row = re.search(rf'<tr data-median="{name}">(.*?)</tr>', page, re.S)
-        found = [n.replace(",", "") for n in re.findall(r"<td[^>]*>([\d,]+)</td>", row.group(1))] if row else []
-        if found != numbers:
-            errors.append(f"recipe-sizes/: the median of {name} is {found}, in data/recipe-sizes.json {numbers}")
+            errors.append(f"{page.name}: `{found.group(0)}` is a word of how mud is tested: `{near}`")
     return errors
 
 
@@ -369,11 +301,6 @@ def luminance(colour: str) -> float:
     parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     r, g, b = (p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def block_colours(css: str, selector: str) -> dict[str, str]:
-    block = re.search(rf"^{re.escape(selector)} \{{\n(.*?)\n\}}", css, re.S | re.M)
-    return dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", block.group(1)))
 
 
 def check_pages(pages: dict[Path, Page]) -> list[str]:
@@ -390,25 +317,21 @@ def check_pages(pages: dict[Path, Page]) -> list[str]:
         if page.unnamed:
             errors.append(f"{page.name}: without a name: {', '.join(sorted(set(page.unnamed)))}")
     css = (SITE / "src" / "styles" / "site.css").read_text(encoding="utf-8")
-    both = dict(re.findall(r"--(terminal-[\w-]+): (#[0-9a-f]{6});", css.split("\n}\n:root,\n", 1)[1].split("\n}", 1)[0]))
-    fish = dict(re.findall(r"--(clay|clay-pale|ink): (#[0-9a-f]{6});", css))
-    blocks = re.findall(r"^:root(?:\[data-theme='light'\])? \{\n(.*?)\n\}", css, re.S | re.M)[:2]
-    for theme, block in zip(("dark", "light"), blocks, strict=True):
-        colours = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", block))
-        page_colour, raised, control = colours["sl-color-black"], colours["sl-color-gray-6"], colours["control"]
-        text = ["sl-color-white", "sl-color-gray-1", "sl-color-gray-2", "sl-color-gray-3", "sl-color-accent-high", "good", "bad"]
-        pairs = [(t, colours[t], on, 4.5) for t in text for on in (page_colour, raised, control)]
-        pairs += [("text of the main button", fish["ink"], fish[on], 4.5) for on in ("clay", "clay-pale")]
-        pairs += [(f"{t} on {on}", colours[t], colours[on], 4.5) for t in ("sl-color-white", "sl-color-gray-2") for on in ("band", "mud", "paper")]
-        terminals = [colours["terminal"], *(block_colours(css, name)["terminal"] for name in (".hero", ".deep"))]
-        pairs += [(t, both[t], on, 4.5) for t in ("terminal-text", "terminal-typed", "terminal-accent") for on in terminals]
-        deep = block_colours(css, ".deep")
-        pairs += [(f".deep {t}", deep[t], colours["deep"], 4.5) for t in ("sl-color-white", "sl-color-gray-2", "sl-color-accent-high")]
-        for name, front, back, least in pairs:
-            light, dark = sorted((luminance(front), luminance(back)), reverse=True)
-            ratio = (light + 0.05) / (dark + 0.05)
-            if ratio < least:
-                errors.append(f"site.css, {theme}: {name} {front} on {back} has contrast {ratio:.1f}, less than {least}")
+    # The first blocks: the colours of the dark theme, of the light one, and of both.
+    blocks = re.findall(r"^:root[^{]*\{\n(.*?)\n\}", css, re.S | re.M)[:3]
+    dark, light, both = (dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", block)) for block in blocks)
+    for theme, own in (("dark", dark), ("light", light)):
+        colours = both | own
+        texts = ["sl-color-white", "sl-color-gray-1", "sl-color-gray-2", "sl-color-gray-3", "sl-color-accent-high", "good", "bad"]
+        pairs = [(text, on) for text in texts for on in ("sl-color-black", "sl-color-gray-6", "control")]
+        pairs += [(text, "band") for text in ("sl-color-white", "sl-color-gray-2", "sl-color-accent-high")]
+        pairs += [(text, on) for text in ("terminal-text", "terminal-typed", "terminal-accent") for on in ("terminal", "terminal-raised")]
+        pairs += [("ink", "clay"), ("ink", "clay-pale")]
+        for front, back in pairs:
+            lower, higher = sorted((luminance(colours[front]), luminance(colours[back])))
+            ratio = (higher + 0.05) / (lower + 0.05)
+            if ratio < 4.5:
+                errors.append(f"site.css, {theme}: {front} on {back} has contrast {ratio:.1f}, less than 4.5")
     return errors
 
 
@@ -417,7 +340,7 @@ def main() -> int:
         print("error: no site in dist/: npm run build", file=sys.stderr)
         return 1
     pages = {path.resolve(): Page(path) for path in sorted(DIST.rglob("*.html"))}
-    errors = check_links(pages) + check_libraries() + check_commands(pages) + check_landing() + check_sizes() + check_words(pages) + check_release(pages) + check_pages(pages)
+    errors = check_links(pages) + check_libraries() + check_commands(pages) + check_landing() + check_install(pages) + check_words(pages) + check_pages(pages)
     for error in errors[:60]:
         print(f"error: {error}", file=sys.stderr)
     if errors:

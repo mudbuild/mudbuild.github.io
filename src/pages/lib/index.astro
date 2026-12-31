@@ -13,7 +13,7 @@ const categories = [...new Set<string>(libraries.flatMap((l) => l.categories))].
 <StarlightPage
 	frontmatter={{
 		title: 'Libraries',
-		description: `${libraries.length} C and C++ libraries you can add to a project with one command. mud builds each from source with your compiler.`,
+		description: `${libraries.length} C and C++ libraries you can add to a project with one command. mud compiles each with your compiler.`,
 		template: 'splash',
 		hero: {},
 		pagefind: false,
@@ -22,12 +22,12 @@ const categories = [...new Set<string>(libraries.flatMap((l) => l.categories))].
 	<div class="index not-content">
 		<h1 id="_top">Libraries</h1>
 		<p class="lead">
-			Type <code>mud add &lt;name&gt;</code>, and <a href={to('')}>mud</a> fetches the library, builds it with your compiler and has it ready to include. There are{' '}
-			{libraries.length} to choose from.
+			Type <code>mud add &lt;name&gt;</code>, and <a href={to('')}><code>mud</code></a> downloads the library, compiles it with your compiler and links it into your
+			program. There are {libraries.length} to choose from.
 		</p>
 		<p class="basis">
-			A tick means that CI built the library on that system and ran a program that uses it. A cross means that the latest of these builds failed, and a dash
-			that the library is not available there.
+			A tick means that CI built the library on that system and ran a program that uses it, a cross that this failed the last time, and a dash that the library
+			is not available there.
 		</p>
 		<form data-library-search role="search" hidden>
 			<label class="library-query">

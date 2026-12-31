@@ -95,7 +95,7 @@ const contents = [
 			<p class="lead">{lib.description}</p>
 			<Command command={`mud add ${lib.name}`} />
 			<p class="basis">
-				Fetches {lib.name}, builds it with your compiler and has it ready to include. New here? <a href={to('')}><code>mud</code> is a build and package tool for C
+				Downloads {lib.name}, compiles it with your compiler and links it into your program. New here? <a href={to('')}><code>mud</code> is a build tool for C
 				and C++</a>.
 			</p>
 			{fails.length > 0 && (
@@ -153,11 +153,7 @@ const contents = [
 				<h2 id="use">Use it</h2>
 				<p><code>mud add {lib.name}</code> writes this to <code>mud.toml</code>:</p>
 				<Code code={lib.use.manifest} lang="toml" />
-				<p>
-					{lib.names.targets.length > 0 && <>In a project made with <code>mud new</code>, that is all: the library is linked for you. </>}In a project with its own{' '}
-					<code>CMakeLists.txt</code>, these lines find the library that <code>mud</code> built:
-				</p>
-				<Code code={lib.use.cmake} lang="cmake" />
+				{lib.names.targets.length > 0 && <p>That is all: you can include its headers, and the library is linked for you.</p>}
 				{
 					example && (
 						<>
@@ -168,12 +164,15 @@ const contents = [
 							<p class="basis">
 								{example.systems.length > 0
 									? `CI compiles and runs this ${program ? 'program' : 'project'} on ${systems(example.systems)}.`
-									: `This ${program ? 'program' : 'project'} has not passed in CI yet.`}{' '}
-								The CMake lines further up are worked out from the library's target names, and CI does not run them.
+									: `CI has not been able to run this ${program ? 'program' : 'project'} yet.`}
 							</p>
 						</>
 					)
 				}
+				<h3>In a CMake project</h3>
+				<p>If your project has a <code>CMakeLists.txt</code>, these lines in it find the same library:</p>
+				<Code code={lib.use.cmake} lang="cmake" />
+				<p class="basis">They are made from the library's target names, and no CI job runs them.</p>
 				{lib.use.notes && <Fragment set:html={html[lib.use.notes]} />}
 				{
 					answers.length > 0 && (
@@ -595,8 +594,8 @@ const contents = [
 			<section aria-labelledby="recipe">
 				<h2 id="recipe">The recipe</h2>
 				<p>
-					A recipe tells <code>mud</code> how to fetch and build a library. This is all of it for {lib.name}: one file for the library and one for the version,{' '}
-					{lib.recipe.lines} lines together without blank ones and comments. <a href={to('docs/contributing-to-index/')}>Write one for another library</a>
+					A recipe tells <code>mud</code> how to download and build a library. This is all of it for {lib.name}: one file for the library and one for the version.{' '}
+					<a href={to('docs/contributing-to-index/')}>Write one for another library</a>
 				</p>
 				{lib.recipe.files.map((file: any) => <Code code={file.text} lang="toml" title={file.name} frame="code" />)}
 				<p class="links-line">

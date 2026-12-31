@@ -1,5 +1,5 @@
 /* The library search, and the search box of the header, which adds the documentation (Pagefind).
-   A plain script without a build step: checks/search_speed.mjs runs this same file. */
+   A plain script without a build step: checks/search.mjs runs this same file. */
 (() => {
 	'use strict';
 	const SYSTEMS = ['linux', 'macos', 'windows'];
