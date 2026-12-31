@@ -31,9 +31,14 @@ OUT = SITE / ".data"
 
 # The documents, in the order of the sidebar. Those of the group "" stand after the others.
 NAVIGATION = {
-    "Start here": ["index", "getting-started", "examples"],
-    "Guides": ["new-project", "dependencies", "adding-libraries", "workspaces", "cross-platform", "continuous-integration", "adopting", "troubleshooting"],
-    "Reference": ["manifest", "commands", "environment", "lockfile", "contributing-to-index", "platforms", "compilers"],
+    "Start here": ["index", "getting-started", "new-project", "dependencies", "examples"],
+    "Guides": [
+        "adding-libraries", "from-machine", "library-settings", "build-cmake", "editors", "workspaces", "cross-platform", "cross-compile",
+        "continuous-integration", "library-authors",
+    ],
+    "CMake": ["adopting", "cmake-projects"],
+    "Troubleshooting": ["troubleshooting", "troubleshooting-libraries", "troubleshooting-cmake"],
+    "Reference": ["manifest", "recipes", "commands", "environment", "lockfile", "platforms", "compilers", "install", "contributing-to-index"],
     "": ["how-it-works", "limits", "for-contributors"],
 }
 
